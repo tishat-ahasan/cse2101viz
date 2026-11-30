@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Heap simulator: insert and delete</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#EDF1F7; --surface:#FFFFFF; --ink:#1B2540; --muted:#5B6680; --line:#C9D1DF; --nodefill:#FFFFFF;
+  --new:#6B4FD8; --new-bg:#E8E2FF;
+  --cmp:#2370D6; --cmp-bg:#DCEBFF;
+  --swap:#C77C0E; --swap-bg:#FFEBC7;
+  --done:#1E8F60; --done-bg:#D5F3E5;
+  --remove:#C93C3C; --remove-bg:#FDDCDC;
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#121828; --surface:#1B2237; --ink:#E5E9F3; --muted:#9AA4BD; --line:#33405D; --nodefill:#232B44;
+    --new:#A994FF; --new-bg:#352A6B;
+    --cmp:#6FAEFF; --cmp-bg:#1C3A66;
+    --swap:#F2B451; --swap-bg:#5A3E10;
+    --done:#4FD39A; --done-bg:#15493A;
+    --remove:#FF7D7D; --remove-bg:#5C2323;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121828; --surface:#1B2237; --ink:#E5E9F3; --muted:#9AA4BD; --line:#33405D; --nodefill:#232B44;
+  --new:#A994FF; --new-bg:#352A6B;
+  --cmp:#6FAEFF; --cmp-bg:#1C3A66;
+  --swap:#F2B451; --swap-bg:#5A3E10;
+  --done:#4FD39A; --done-bg:#15493A;
+  --remove:#FF7D7D; --remove-bg:#5C2323;
+  color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.5}
+.wrap{max-width:1140px;margin:0 auto;padding:24px 20px 48px}
+h1{font-size:clamp(1.6rem,3.5vw,2.3rem);line-height:1.15;margin:0 0 6px;letter-spacing:-0.01em}
+.sub{color:var(--muted);margin:0 0 20px;max-width:70ch}
+h2{font-size:1.05rem;margin:0 0 10px}
+
+.toolbar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-bottom:18px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--surface)}
+.seg button{border:0;background:transparent;padding:8px 18px;border-radius:999px;font:inherit;font-weight:700;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.group{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+input[type=number]{width:96px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-variant-numeric:tabular-nums}
+.btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:9px 14px;border-radius:10px;font:inherit;cursor:pointer}
+.btn:hover:not(:disabled){border-color:var(--ink)}
+.btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+.btn.danger{color:var(--remove);border-color:var(--remove);font-weight:700}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--cmp);outline-offset:2px}
+
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;align-items:start}
+@media (max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
+.left{display:flex;flex-direction:column;gap:18px;min-width:0}
+
+.msg{font-size:1.1rem;min-height:3.2em;margin:0}
+.player{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.stepcount{color:var(--muted);font-variant-numeric:tabular-nums;margin-left:auto}
+.speed{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:.9rem}
+.speed input{width:110px}
+
+.treebox{overflow-x:auto}
+svg#tree{display:block;width:100%;min-width:520px;height:auto}
+.edge{stroke:var(--line);stroke-width:2}
+.idxlabel{fill:var(--muted);font-size:13px;text-anchor:middle;paint-order:stroke;stroke:var(--surface);stroke-width:5px;stroke-linejoin:round}
+.node{transition:transform .45s ease}
+.node.enter{animation:pop .35s ease}
+@keyframes pop{from{opacity:0}to{opacity:1}}
+.node circle{fill:var(--nodefill);stroke:var(--ink);stroke-width:2;transition:fill .2s,stroke .2s}
+.node text{fill:var(--ink);font-size:16px;font-weight:700;text-anchor:middle;dominant-baseline:central;font-variant-numeric:tabular-nums}
+.node.new circle{fill:var(--new-bg);stroke:var(--new);stroke-width:3}
+.node.cmp circle{fill:var(--cmp-bg);stroke:var(--cmp);stroke-width:3}
+.node.swap circle{fill:var(--swap-bg);stroke:var(--swap);stroke-width:3}
+.node.done circle{fill:var(--done-bg);stroke:var(--done);stroke-width:3}
+.node.remove circle{fill:var(--remove-bg);stroke:var(--remove);stroke-width:3}
+.empty{fill:var(--muted);font-size:16px;text-anchor:middle}
+
+.cells{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}
+.cell{min-width:46px;flex:0 0 auto;text-align:center}
+.cell .val{height:46px;border:2px solid var(--line);border-radius:8px;display:grid;place-items:center;font-weight:700;font-variant-numeric:tabular-nums;background:var(--nodefill);transition:background .2s,border-color .2s}
+.cell .idx{font-size:.8rem;color:var(--muted);margin-top:3px;font-variant-numeric:tabular-nums}
+.cell.unused .val{border-style:dashed;color:var(--muted);font-weight:400;background:transparent}
+.cell.new .val{background:var(--new-bg);border-color:var(--new)}
+.cell.cmp .val{background:var(--cmp-bg);border-color:var(--cmp)}
+.cell.swap .val{background:var(--swap-bg);border-color:var(--swap)}
+.cell.done .val{background:var(--done-bg);border-color:var(--done)}
+.cell.remove .val{background:var(--remove-bg);border-color:var(--remove)}
+.formulas{display:flex;flex-wrap:wrap;gap:6px 22px;color:var(--muted);font-size:.92rem;margin-top:8px}
+.formulas b{color:var(--ink)}
+
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:.9rem;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:14px;height:14px;border-radius:50%;border:2px solid}
+.sw.new{background:var(--new-bg);border-color:var(--new)}
+.sw.cmp{background:var(--cmp-bg);border-color:var(--cmp)}
+.sw.swap{background:var(--swap-bg);border-color:var(--swap)}
+.sw.done{background:var(--done-bg);border-color:var(--done)}
+.sw.remove{background:var(--remove-bg);border-color:var(--remove)}
+
+.code{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:.86rem;margin:0;padding:0;list-style:none;counter-reset:ln}
+.code li{counter-increment:ln;padding:3px 8px 3px 30px;border-radius:6px;position:relative;white-space:pre-wrap}
+.code li::before{content:counter(ln);position:absolute;left:8px;color:var(--muted)}
+.code li.on{background:var(--cmp-bg);color:var(--ink);font-weight:700}
+.side{display:flex;flex-direction:column;gap:18px}
+.note{color:var(--muted);font-size:.88rem;margin:8px 0 0}
+.out{display:flex;flex-wrap:wrap;gap:6px;min-height:30px}
+.chip{padding:3px 10px;border-radius:999px;background:var(--remove-bg);color:var(--ink);border:1px solid var(--remove);font-weight:700;font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+ol.log{margin:0;padding-left:1.4em;max-height:260px;overflow:auto;font-size:.9rem}
+ol.log li{padding:3px 4px;border-radius:6px;cursor:pointer;color:var(--muted)}
+ol.log li.on{color:var(--ink);background:var(--bg);font-weight:700}
+ol.log li:hover{color:var(--ink)}
+
+@media (prefers-reduced-motion: reduce){
+  .node{transition:none}.node.enter{animation:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Max-heap and min-heap, step by step</h1>
+  <p class="sub">Insert a value or remove the root, then watch every comparison and swap in both the tree and the array. The root sits at index 1, so the parent of index i is ⌊i/2⌋ and its children are 2i and 2i+1.</p>
+
+  <div class="toolbar">
+    <div class="seg" role="group" aria-label="Heap type">
+      <button id="tMax" aria-pressed="true">Max-heap</button>
+      <button id="tMin" aria-pressed="false">Min-heap</button>
+    </div>
+    <div class="group">
+      <label for="val" class="muted">Value</label>
+      <input id="val" type="number" min="-99" max="999" step="1" placeholder="e.g. 42">
+      <button class="btn primary" id="bIns">Insert</button>
+      <button class="btn" id="bRand">Insert random</button>
+    </div>
+    <div class="group">
+      <button class="btn danger" id="bDel">Remove root</button>
+      <button class="btn" id="bSample">Load sample</button>
+      <button class="btn" id="bClear">Clear</button>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="left">
+      <div class="panel">
+        <p class="msg" id="msg" aria-live="polite"></p>
+        <div class="player">
+          <button class="btn" id="bBack" aria-label="Previous step">◀ Back</button>
+          <button class="btn primary" id="bPlay">Play</button>
+          <button class="btn" id="bNext" aria-label="Next step">Next ▶</button>
+          <label class="speed">Speed <input type="range" id="speed" min="0" max="100" value="45"></label>
+          <span class="stepcount" id="count"></span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Tree</h2>
+        <div class="treebox"><svg id="tree" viewBox="0 0 960 330" role="img" aria-label="Heap drawn as a binary tree"><g id="gEdges"></g><g id="gIdx"></g><g id="gNodes"></g><text id="emptyT" class="empty" x="480" y="60"></text></svg></div>
+        <div class="legend">
+          <span><i class="sw new"></i>New or moved in</span>
+          <span><i class="sw cmp"></i>Comparing</span>
+          <span><i class="sw swap"></i>Swapped</span>
+          <span><i class="sw done"></i>Settled</span>
+          <span><i class="sw remove"></i>Being removed</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Array</h2>
+        <div class="cells" id="cells"></div>
+        <div class="formulas" id="formulas"></div>
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="panel">
+        <h2 id="codeTitle">Algorithm</h2>
+        <ol class="code" id="code"></ol>
+        <p class="note" id="beats"></p>
+      </div>
+      <div class="panel">
+        <h2>Removed roots, in order</h2>
+        <div class="out" id="out"></div>
+        <p class="note">Removing the root again and again gives the values in sorted order. That’s how heapsort works.</p>
+      </div>
+      <div class="panel">
+        <h2>Steps</h2>
+        <ol class="log" id="log"></ol>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const MAXN = 31, W = 960, TOP = 40, LV = 82, R = 22;
+  let type = 'max';
+  let heap = [null];       // heap[0] unused; items are {id, v}
+  let removed = [];
+  let nextId = 1;
+  let steps = [], si = 0, op = null, playing = false, timer = null;
+
+  const $ = id => document.getElementById(id);
+  const nodeEls = new Map();
+  const SVGNS = 'http://www.w3.org/2000/svg';
+
+  const beats = (a, b) => type === 'max' ? a.v > b.v : a.v < b.v;
+  const sym = () => type === 'max' ? '>' : '<';
+  const notSym = () => type === 'max' ? '≤' : '≥';
+  const word = () => type === 'max' ? 'larger' : 'smaller';
+
+  function pos(i){
+    const d = Math.floor(Math.log2(i)), n = 1 << d, k = i - n;
+    return { x: (k + 0.5) / n * W, y: TOP + d * LV };
+  }
+
+  // ---------- silent helpers ----------
+  function siftUpSilent(a, i){
+    while (i > 1 && beats(a[i], a[i >> 1])) { [a[i], a[i >> 1]] = [a[i >> 1], a[i]]; i >>= 1; }
+  }
+  function siftDownSilent(a, i){
+    const n = a.length - 1;
+    while (2 * i <= n) {
+      let c = 2 * i;
+      if (c + 1 <= n && beats(a[c + 1], a[c])) c++;
+      if (beats(a[c], a[i])) { [a[i], a[c]] = [a[c], a[i]]; i = c; } else break;
+    }
+  }
+
+  // ---------- step generators ----------
+  function snap(a, hl, msg, line, extra){
+    return Object.assign({ a: a.slice(), hl: hl || {}, msg, line: line || 0, out: removed.slice() }, extra || {});
+  }
+
+  function genInsert(v){
+    const a = heap.slice();
+    const item = { id: nextId++, v };
+    a.push(item);
+    let i = a.length - 1;
+    const s = [];
+    s.push(snap(a, { [i]: 'new' }, `Place ${v} at the next free spot, index ${i}. The tree stays complete: it fills left to right.`, 1));
+    while (i > 1) {
+      const p = i >> 1;
+      s.push(snap(a, { [i]: 'cmp', [p]: 'cmp' }, `Parent of index ${i} is ⌊${i}/2⌋ = ${p}. Compare ${a[i].v} with its parent ${a[p].v}.`, 3));
+      if (beats(a[i], a[p])) {
+        const pv = a[p].v;
+        [a[i], a[p]] = [a[p], a[i]];
+        s.push(snap(a, { [p]: 'swap', [i]: 'swap' }, `${v} ${sym()} ${pv}, so swap them. ${v} moves up to index ${p}, and ${pv} moves down to index ${i}.`, 4));
+        i = p;
+      } else {
+        s.push(snap(a, { [i]: 'done', [p]: 'done' }, `${v} ${notSym()} ${a[p].v}, so ${v} stays at index ${i}. The heap property holds.`, 3));
+        break;
+      }
+    }
+    if (i === 1 && a.length > 2) s.push(snap(a, { 1: 'done' }, `${v} reached the root at index 1, so there is no parent left to compare with.`, 3));
+    s.push(snap(a, {}, `Insert finished. The heap now has ${a.length - 1} value${a.length - 1 === 1 ? '' : 's'}.`, 0));
+    heap = a;
+    return s;
+  }
+
+  function genDelete(){
+    const a = heap.slice();
+    const n = a.length - 1;
+    const top = a[1];
+    const s = [];
+    s.push(snap(a, { 1: 'remove' }, `The root ${top.v} at index 1 is the ${type === 'max' ? 'largest' : 'smallest'} value. Take it out.`, 1));
+    removed.push(top.v);
+    if (n === 1) {
+      a.pop();
+      s.push(snap(a, {}, `${top.v} was the only value, so the heap is now empty.`, 8));
+      heap = a; return s;
+    }
+    const last = a[n];
+    a[1] = last; a.pop();
+    const size = n - 1;
+    s.push(snap(a, { 1: 'new' }, `Move the last element ${last.v} from index ${n} to the root at index 1. Size is now ${size}.`, 2));
+    let i = 1;
+    while (true) {
+      const l = 2 * i, r = 2 * i + 1;
+      if (l > size) {
+        s.push(snap(a, { [i]: 'done' }, `Index ${i} has no children, because 2·${i} = ${l} is beyond the size ${size}. ${a[i].v} stays here.`, 4));
+        break;
+      }
+      let c = l;
+      if (r <= size && beats(a[r], a[l])) c = r;
+      const hl = { [i]: 'cmp', [l]: 'cmp' }; if (r <= size) hl[r] = 'cmp';
+      const kids = r <= size
+        ? `left 2·${i} = ${l} holds ${a[l].v}, right 2·${i}+1 = ${r} holds ${a[r].v}`
+        : `left 2·${i} = ${l} holds ${a[l].v}, and there is no right child`;
+      s.push(snap(a, hl, `Children of index ${i}: ${kids}. The ${word()} child is ${a[c].v}.`, 5));
+      if (beats(a[c], a[i])) {
+        const cv = a[c].v, iv = a[i].v;
+        [a[i], a[c]] = [a[c], a[i]];
+        s.push(snap(a, { [i]: 'swap', [c]: 'swap' }, `${cv} ${sym()} ${iv}, so swap them. ${iv} moves down to index ${c}.`, 6));
+        i = c;
+      } else {
+        s.push(snap(a, { [i]: 'done', [c]: 'done' }, `${a[i].v} is not beaten by ${a[c].v} (${a[i].v} ${type === 'max' ? '≥' : '≤'} ${a[c].v}), so stop. The heap property holds.`, 7));
+        break;
+      }
+    }
+    s.push(snap(a, {}, `Remove finished. ${top.v} was returned, and the heap has ${size} value${size === 1 ? '' : 's'} left.`, 8));
+    heap = a;
+    return s;
+  }
+
+  // ---------- rendering ----------
+  function codeLines(){
+    const s = sym();
+    if (op === 'insert') return [
+      'n ← n + 1;  A[n] ← x',
+      'i ← n',
+      `while i > 1 and A[i] ${s} A[⌊i/2⌋]`,
+      '    swap A[i], A[⌊i/2⌋];  i ← ⌊i/2⌋',
+    ];
+    if (op === 'delete') return [
+      'top ← A[1]',
+      'A[1] ← A[n];  n ← n − 1',
+      'i ← 1',
+      'while 2i ≤ n',
+      `    c ← child of i with the ${word()} value`,
+      `    if A[c] ${s} A[i]: swap A[i], A[c];  i ← c`,
+      '    else stop',
+      'return top',
+    ];
+    return null;
+  }
+
+  function renderCode(step){
+    const lines = codeLines();
+    const code = $('code');
+    if (!lines) {
+      $('codeTitle').textContent = 'Algorithm';
+      code.innerHTML = '';
+      $('beats').textContent = 'Insert a value or remove the root to see the pseudocode it follows.';
+      return;
+    }
+    $('codeTitle').textContent = op === 'insert' ? 'Insert (sift up)' : 'Remove root (sift down)';
+    code.innerHTML = lines.map((t, k) => `<li class="${step.line === k + 1 ? 'on' : ''}">${t.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</li>`).join('');
+    $('beats').textContent = type === 'max'
+      ? 'In a max-heap every parent is ≥ its children, so the largest value is at the root.'
+      : 'In a min-heap every parent is ≤ its children, so the smallest value is at the root.';
+  }
+
+  function render(step){
+    const a = step.a, n = a.length - 1, hl = step.hl;
+    // tree size
+    const levels = Math.max(3, n ? Math.floor(Math.log2(n)) + 1 : 1);
+    $('tree').setAttribute('viewBox', `0 0 ${W} ${TOP + (levels - 1) * LV + 50}`);
+
+    let e = '';
+    for (let i = 2; i <= n; i++) {
+      const p = pos(i >> 1), c = pos(i);
+      e += `<line class="edge" x1="${p.x}" y1="${p.y}" x2="${c.x}" y2="${c.y}"/>`;
+    }
+    $('gEdges').innerHTML = e;
+    let t = '';
+    for (let i = 1; i <= n; i++) { const p = pos(i); t += `<text class="idxlabel" x="${p.x}" y="${p.y + R + 15}">${i}</text>`; }
+    $('gIdx').innerHTML = t;
+    $('emptyT').textContent = n ? '' : 'The heap is empty. Insert a value to start.';
+
+    const seen = new Set();
+    for (let i = 1; i <= n; i++) {
+      const it = a[i]; seen.add(it.id);
+      let g = nodeEls.get(it.id);
+      const p = pos(i);
+      if (!g) {
+        g = document.createElementNS(SVGNS, 'g');
+        g.innerHTML = `<circle r="${R}"></circle><text>${it.v}</text>`;
+        g.style.transition = 'none';
+        g.style.transform = `translate(${p.x}px, ${p.y}px)`;
+        $('gNodes').appendChild(g);
+        g.getBoundingClientRect();
+        g.style.transition = '';
+        g.setAttribute('class', 'node enter');
+        nodeEls.set(it.id, g);
+      }
+      g.style.transform = `translate(${p.x}px, ${p.y}px)`;
+      g.setAttribute('class', 'node' + (hl[i] ? ' ' + hl[i] : ''));
+    }
+    for (const [id, g] of nodeEls) if (!seen.has(id)) { g.remove(); nodeEls.delete(id); }
+
+    // array
+    let c = `<div class="cell unused"><div class="val">—</div><div class="idx">0 (unused)</div></div>`;
+    for (let i = 1; i <= n; i++) c += `<div class="cell ${hl[i] || ''}"><div class="val">${a[i].v}</div><div class="idx">${i}</div></div>`;
+    $('cells').innerHTML = c;
+
+    // formulas for the focused index
+    const keys = Object.keys(hl).map(Number).filter(k => k >= 1 && k <= n);
+    const f = keys.length ? Math.min(...keys) : null;
+    if (f) {
+      const par = f > 1 ? `⌊${f}/2⌋ = ${f >> 1}` : 'none (root)';
+      const l = 2 * f <= n ? `2·${f} = ${2 * f}` : `2·${f} = ${2 * f} (empty)`;
+      const r = 2 * f + 1 <= n ? `2·${f}+1 = ${2 * f + 1}` : `2·${f}+1 = ${2 * f + 1} (empty)`;
+      $('formulas').innerHTML = `<span>For index <b>${f}</b>:</span><span>parent <b>${par}</b></span><span>left <b>${l}</b></span><span>right <b>${r}</b></span>`;
+    } else {
+      $('formulas').innerHTML = `<span>parent(i) = <b>⌊i/2⌋</b></span><span>left(i) = <b>2i</b></span><span>right(i) = <b>2i + 1</b></span><span>size = <b>${n}</b></span>`;
+    }
+
+    $('msg').textContent = step.msg;
+    $('out').innerHTML = step.out.length ? step.out.map(v => `<span class="chip">${v}</span>`).join('') : '<span class="muted">Nothing removed yet.</span>';
+    renderCode(step);
+    $('log').innerHTML = steps.map((s, k) => `<li class="${k === si ? 'on' : ''}" data-k="${k}">${s.msg}</li>`).join('');
+    const on = $('log').querySelector('li.on'); if (on) on.scrollIntoView({ block: 'nearest' });
+    $('count').textContent = steps.length > 1 ? `Step ${si + 1} of ${steps.length}` : '';
+    $('bBack').disabled = si <= 0;
+    $('bNext').disabled = si >= steps.length - 1;
+    $('bPlay').disabled = steps.length <= 1;
+    $('bPlay').textContent = playing ? 'Pause' : (si >= steps.length - 1 && steps.length > 1 ? 'Replay' : 'Play');
+    $('bIns').disabled = $('bRand').disabled = heap.length - 1 >= MAXN;
+    $('bDel').disabled = heap.length - 1 === 0;
+  }
+
+  // ---------- playback ----------
+  function delay(){ return 1600 - Number($('speed').value) * 13; }
+  function go(k){ si = Math.max(0, Math.min(steps.length - 1, k)); render(steps[si]); }
+  function stop(){ playing = false; clearTimeout(timer); }
+  function tick(){
+    if (!playing) return;
+    if (si >= steps.length - 1) { stop(); render(steps[si]); return; }
+    go(si + 1);
+    timer = setTimeout(tick, delay());
+  }
+  function play(){
+    if (si >= steps.length - 1) si = 0;
+    playing = true; render(steps[si]);
+    clearTimeout(timer); timer = setTimeout(tick, delay());
+  }
+  function start(newSteps, newOp){
+    stop(); steps = newSteps; op = newOp; si = 0;
+    render(steps[0]); play();
+  }
+  function still(msg){
+    stop(); op = null; steps = [snap(heap, {}, msg, 0)]; si = 0; render(steps[0]);
+  }
+
+  // ---------- actions ----------
+  function insert(v){
+    if (heap.length - 1 >= MAXN) { still(`The tree is full at ${MAXN} values (5 levels). Remove the root or clear to keep going.`); return; }
+    start(genInsert(v), 'insert');
+  }
+  $('bIns').onclick = () => {
+    const raw = $('val').value.trim();
+    const v = Number(raw);
+    if (raw === '' || !Number.isInteger(v) || v < -99 || v > 999) {
+      still('Enter a whole number from −99 to 999, then press Insert.');
+      $('val').focus(); return;
+    }
+    $('val').value = '';
+    insert(v);
+  };
+  $('val').addEventListener('keydown', e => { if (e.key === 'Enter') $('bIns').click(); });
+  $('bRand').onclick = () => insert(Math.floor(Math.random() * 99) + 1);
+  $('bDel').onclick = () => {
+    if (heap.length - 1 === 0) { still('The heap is empty, so there is no root to remove.'); return; }
+    start(genDelete(), 'delete');
+  };
+  $('bClear').onclick = () => { heap = [null]; removed = []; still('Cleared. Insert a value to start building a heap.'); };
+  function loadSample(){
+    heap = [null]; removed = [];
+    [35, 20, 48, 12, 60, 27, 41, 8, 15].forEach(v => { heap.push({ id: nextId++, v }); siftUpSilent(heap, heap.length - 1); });
+    still(`Here is a ${type}-heap with ${heap.length - 1} values. Insert a number or remove the root to see each step.`);
+  }
+  $('bSample').onclick = loadSample;
+
+  function setType(t){
+    if (t === type) return;
+    type = t;
+    $('tMax').setAttribute('aria-pressed', t === 'max');
+    $('tMin').setAttribute('aria-pressed', t === 'min');
+    const a = heap.slice();
+    for (let i = (a.length - 1) >> 1; i >= 1; i--) siftDownSilent(a, i);
+    heap = a; removed = [];
+    still(heap.length > 1
+      ? `Switched to a ${t}-heap. The same values were rearranged so every parent is ${t === 'max' ? '≥' : '≤'} its children.`
+      : `Switched to a ${t}-heap. Insert a value to start.`);
+  }
+  $('tMax').onclick = () => setType('max');
+  $('tMin').onclick = () => setType('min');
+
+  $('bBack').onclick = () => { stop(); go(si - 1); };
+  $('bNext').onclick = () => { stop(); go(si + 1); };
+  $('bPlay').onclick = () => { if (playing) { stop(); render(steps[si]); } else play(); };
+  $('log').addEventListener('click', e => { const li = e.target.closest('li'); if (li) { stop(); go(Number(li.dataset.k)); } });
+
+  loadSample();
+})();
+</script>
+</body>
+</html>
