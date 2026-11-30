@@ -5,53 +5,57 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Binary Search Visualization</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect width=%27100%27 height=%27100%27 rx=%2718%27 fill=%27%230f6e56%27/%3E%3Crect x=%2718%27 y=%2740%27 width=%2764%27 height=%2720%27 rx=%274%27 fill=%27%23afa9ec%27 opacity=%270.5%27/%3E%3Crect x=%2750%27 y=%2740%27 width=%2732%27 height=%2720%27 rx=%274%27 fill=%27%23e24b4a%27 opacity=%270.35%27/%3E%3Cline x1=%2750%27 y1=%2730%27 x2=%2750%27 y2=%2770%27 stroke=%27%231d9e75%27 stroke-width=%276%27/%3E%3Ccircle cx=%2750%27 cy=%2750%27 r=%277%27 fill=%27%231d9e75%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<script src="site.js"></script>
 <style>
   :root{
-    --bg:#faf9f5; --card:#ffffff; --ink:#2c2c2a; --muted:#5f5e5a; --faint:#888780;
-    --line:#d3d1c7; --line2:#b4b2a9;
     --lo:#185fa5; --lo-d:#0c447c; --hi:#993c1d; --hi-d:#712b13;
     --mid:#0f6e56; --mid-l:#1d9e75; --band:#afa9ec; --cut:#e24b4a;
     --curve:#534ab7; --found:#639922;
+    --band-l:#efeefb; --lo-l:#d5e4f5; --hi-l:#f0dcd3; --mid-bg:#e3f4ee; --mid-ring:#c4e9dd; --found-bg:#eef6df; --found-ring:#d3e8ac;
   }
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --lo:#6aa9ea; --lo-d:#a9cdf3; --hi:#f0956a; --hi-d:#f6bfa3; --mid:#4fc4a0; --mid-l:#3aa886; --band:#5d56a8; --cut:#ff7d7d; --curve:#9d95f0; --found:#8fcf4a; --band-l:#25233f; --lo-l:#1d3550; --hi-l:#4a2a1c; --mid-bg:#163a30; --mid-ring:#1f5646; --found-bg:#26351a; --found-ring:#3d5a22; } }
+:root[data-theme="dark"]{ --lo:#6aa9ea; --lo-d:#a9cdf3; --hi:#f0956a; --hi-d:#f6bfa3; --mid:#4fc4a0; --mid-l:#3aa886; --band:#5d56a8; --cut:#ff7d7d; --curve:#9d95f0; --found:#8fcf4a; --band-l:#25233f; --lo-l:#1d3550; --hi-l:#4a2a1c; --mid-bg:#163a30; --mid-ring:#1f5646; --found-bg:#26351a; --found-ring:#3d5a22; }
   *{box-sizing:border-box;}
-  body{margin:0; background:var(--bg); color:var(--ink);
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-    line-height:1.6; padding:24px;}
-  .wrap{max-width:1000px; margin:0 auto;}
-  h1{font-size:28px; font-weight:600; text-align:center; margin:8px 0 18px;}
+  .wrap{max-width:1080px; margin:0 auto; padding:0 20px;}
 
-  .tabs{display:flex; gap:6px; justify-content:center; margin-bottom:20px; flex-wrap:wrap;}
-  .tab{font-size:15px; padding:10px 20px; border:1px solid var(--line2); border-radius:10px;
-    background:var(--card); color:var(--muted); cursor:pointer; transition:all .12s;}
-  .tab:hover{background:#f1efe8;}
-  .tab.active{background:var(--ink); color:#fff; border-color:var(--ink);}
+  .tabs{display:inline-flex; gap:4px; margin-bottom:20px; flex-wrap:wrap; padding:4px; border:1px solid var(--line);
+    border-radius:14px; background:var(--card);}
+  .tabs-row{text-align:center;}
+  .tab{font:inherit; font-size:15px; font-weight:700; padding:9px 18px; border:0; border-radius:10px;
+    background:transparent; color:var(--muted); cursor:pointer; transition:all .12s;}
+  .tab:hover{color:var(--topic); background:transparent; border:0;}
+  .tab.active{background:var(--topic); color:var(--on-color);}
   .panel{display:none;} .panel.active{display:block;}
 
   .sub{text-align:center; color:var(--muted); font-size:15px; margin:0 0 20px;}
   .controls{display:flex; align-items:center; gap:16px; flex-wrap:wrap; justify-content:center;
-    background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 18px; margin-bottom:16px;}
+    background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px 18px; margin-bottom:16px; box-shadow:var(--shadow);}
   .ctl{display:flex; align-items:center; gap:9px;}
   .ctl label{font-size:14px; color:var(--muted); white-space:nowrap;}
-  input[type=range]{width:150px; accent-color:var(--mid);}
+  input[type=range]{width:150px; accent-color:var(--topic);}
   select,input[type=number],input[type=text]{font-size:14px; padding:6px 10px; border:1px solid var(--line2);
     border-radius:8px; background:var(--card); color:var(--ink);}
   input[type=number]{width:80px;} input[type=text]{width:230px;}
   .val{font-size:17px; font-weight:600; min-width:34px; text-align:center;}
   .badge{text-align:center; font-size:19px; margin:0 0 12px;}
   .badge b{font-weight:600;}
-  .stage{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px 12px 10px; margin-bottom:14px;}
+  .stage{background:var(--card); border:1px solid var(--line); border-radius:16px; box-shadow:var(--shadow); padding:16px 12px 10px; margin-bottom:14px;}
   .zoombar{text-align:center; font-size:13px; color:var(--faint); margin-top:2px; min-height:18px;}
   .verdict{text-align:center; font-size:16px; color:var(--muted); min-height:26px; margin:10px 0 16px;}
   .verdict sup{font-size:.7em;}
   .btns{display:flex; gap:10px; justify-content:center; align-items:center; flex-wrap:wrap;}
-  button{font-size:15px; padding:9px 16px; border:1px solid var(--line2); border-radius:10px;
-    background:var(--card); color:var(--ink); cursor:pointer; transition:background .12s, transform .05s;}
-  button:hover{background:#f1efe8;} button:active{transform:scale(.97);}
-  button.primary{background:var(--mid); color:#fff; border-color:var(--mid);}
-  button.primary:hover{background:#0d5d49;}
+  button{font:inherit; font-size:15px; font-weight:700; padding:9px 16px; border:1.5px solid var(--line2); border-radius:10px;
+    background:var(--card); color:var(--ink); cursor:pointer; transition:border-color .12s, background .12s, transform .05s;}
+  button:hover{border-color:var(--topic); color:var(--topic);} button:active{transform:scale(.97);}
+  button.primary{background:var(--topic); color:var(--on-color); border-color:var(--topic);}
+  button.primary:hover{color:var(--on-color); filter:brightness(1.08);}
   .counter{font-size:14px; color:var(--faint); margin-left:6px;}
   .cards{display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:18px;}
-  .mcard{background:var(--bg); border-radius:12px; padding:12px 14px;}
+  .mcard{background:var(--bg); border:1px solid var(--line); border-radius:14px; padding:12px 14px;}
   .mcard .k{font-size:12px; color:var(--muted); margin-bottom:3px;}
   .mcard .v{font-size:19px; font-weight:600; font-variant-numeric:tabular-nums;}
   .mcard.lo .v{color:var(--lo);} .mcard.mid .v{color:var(--mid);} .mcard.hi .v{color:var(--hi);}
@@ -66,24 +70,29 @@
     transition:all .18s;}
   .cell .idx{position:absolute; top:-18px; left:0; right:0; text-align:center; font-size:11px; font-weight:400; color:var(--faint);}
   .cell.out{opacity:.28; background:var(--bg);}
-  .cell.range{border-color:var(--band); background:#efeefb;}
-  .cell.lo{border-color:var(--lo); box-shadow:0 0 0 2px #d5e4f5;}
-  .cell.hi{border-color:var(--hi); box-shadow:0 0 0 2px #f0dcd3;}
-  .cell.mid{border-color:var(--mid); background:#e3f4ee; box-shadow:0 0 0 2px #c4e9dd;}
-  .cell.found{border-color:var(--found); background:#eef6df; box-shadow:0 0 0 3px #d3e8ac;}
+  .cell.range{border-color:var(--band); background:var(--band-l);}
+  .cell.lo{border-color:var(--lo); box-shadow:0 0 0 2px var(--lo-l);}
+  .cell.hi{border-color:var(--hi); box-shadow:0 0 0 2px var(--hi-l);}
+  .cell.mid{border-color:var(--mid); background:var(--mid-bg); box-shadow:0 0 0 2px var(--mid-ring);}
+  .cell.found{border-color:var(--found); background:var(--found-bg); box-shadow:0 0 0 3px var(--found-ring);}
   .ptrs{display:flex; gap:6px; justify-content:center; flex-wrap:wrap; margin-top:22px; min-height:20px;}
   .ptr{width:52px; text-align:center; font-size:12px; font-weight:600;}
 </style>
 </head>
-<body>
+<body data-topic="search">
 <div class="wrap">
-  <h1>Binary search — three ways</h1>
+  <div class="page-head">
+    <p class="ph-eyebrow"><span class="ph-num">01</span> Searching</p>
+    <h1>Binary Search, three ways</h1>
+    <p class="ph-lead">Halve the search space at every step. The same idea finds a value in a sorted array,
+      the n-th root of a number, and the root of an equation. Pick a tab to try each one.</p>
+  </div>
 
-  <div class="tabs">
+  <div class="tabs-row"><div class="tabs">
     <button class="tab active" data-p="arr">Sorted array</button>
     <button class="tab" data-p="root">nth root</button>
     <button class="tab" data-p="eq">Root of an equation</button>
-  </div>
+  </div></div>
 
   <!-- ============ TAB 1: SORTED ARRAY ============ -->
   <div class="panel active" id="p-arr">

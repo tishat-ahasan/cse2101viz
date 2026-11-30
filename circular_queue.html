@@ -5,43 +5,42 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Circular Queue Visualization</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect width=%27100%27 height=%27100%27 rx=%2718%27 fill=%27%230f6e56%27/%3E%3Crect x=%2718%27 y=%2740%27 width=%2764%27 height=%2720%27 rx=%274%27 fill=%27%23afa9ec%27 opacity=%270.5%27/%3E%3Crect x=%2750%27 y=%2740%27 width=%2732%27 height=%2720%27 rx=%274%27 fill=%27%23e24b4a%27 opacity=%270.35%27/%3E%3Cline x1=%2750%27 y1=%2730%27 x2=%2750%27 y2=%2770%27 stroke=%27%231d9e75%27 stroke-width=%276%27/%3E%3Ccircle cx=%2750%27 cy=%2750%27 r=%277%27 fill=%27%231d9e75%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<script src="site.js"></script>
 <style>
   :root{
-    --bg:#faf9f5; --card:#ffffff; --ink:#2c2c2a; --muted:#5f5e5a; --faint:#888780;
-    --line:#d3d1c7; --line2:#b4b2a9;
     --front:#185fa5; --front-d:#0c447c; --front-l:#d5e4f5;
     --rear:#993c1d; --rear-d:#712b13; --rear-l:#f0dcd3;
     --fill:#0f6e56; --fill-l:#e3f4ee; --fill-m:#c4e9dd;
     --band:#afa9ec; --cut:#e24b4a; --purple:#534ab7;
+    --cut-l:#f6d3d2; --cut-ll:#fbe7e6;
   }
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --front:#6aa9ea; --front-d:#a9cdf3; --front-l:#18283a; --rear:#f0956a; --rear-d:#f6bfa3; --rear-l:#3a2418; --fill:#4fc4a0; --fill-l:#163a30; --fill-m:#1f5646; --band:#5d56a8; --cut:#ff7d7d; --purple:#9d95f0; --cut-l:#5c2323; --cut-ll:#3d1d1d; } }
+:root[data-theme="dark"]{ --front:#6aa9ea; --front-d:#a9cdf3; --front-l:#18283a; --rear:#f0956a; --rear-d:#f6bfa3; --rear-l:#3a2418; --fill:#4fc4a0; --fill-l:#163a30; --fill-m:#1f5646; --band:#5d56a8; --cut:#ff7d7d; --purple:#9d95f0; --cut-l:#5c2323; --cut-ll:#3d1d1d; }
   *{box-sizing:border-box;}
-  body{margin:0; background:var(--bg); color:var(--ink);
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-    line-height:1.6; padding:24px;}
-  .wrap{max-width:1000px; margin:0 auto;}
-  .back{display:inline-block; font-size:14px; color:var(--fill); text-decoration:none; margin-bottom:4px;}
-  .back:hover{text-decoration:underline;}
-  h1{font-size:28px; font-weight:600; text-align:center; margin:8px 0 6px;}
-  .sub{text-align:center; color:var(--muted); font-size:15px; margin:0 0 20px;}
+  .wrap{max-width:1080px; margin:0 auto; padding:0 20px;}
 
   .controls{display:flex; align-items:center; gap:16px; flex-wrap:wrap; justify-content:center;
-    background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 18px; margin-bottom:16px;}
+    background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px 18px; margin-bottom:16px; box-shadow:var(--shadow);}
   .ctl{display:flex; align-items:center; gap:9px;}
   .ctl label{font-size:14px; color:var(--muted); white-space:nowrap;}
-  input[type=range]{width:130px; accent-color:var(--fill);}
+  input[type=range]{width:130px; accent-color:var(--topic);}
   input[type=number]{font-size:14px; padding:6px 10px; border:1px solid var(--line2);
     border-radius:8px; background:var(--card); color:var(--ink); width:80px;}
   .val{font-size:17px; font-weight:600; min-width:28px; text-align:center;}
 
-  button{font-size:15px; padding:9px 16px; border:1px solid var(--line2); border-radius:10px;
-    background:var(--card); color:var(--ink); cursor:pointer; transition:background .12s, transform .05s;}
-  button:hover{background:#f1efe8;} button:active{transform:scale(.97);}
-  button.primary{background:var(--fill); color:#fff; border-color:var(--fill);}
-  button.primary:hover{background:#0d5d49;}
-  button.danger{color:var(--rear); border-color:#d8b4a6;}
-  button.danger:hover{background:#faefe9;}
+  button{font:inherit; font-size:15px; font-weight:700; padding:9px 16px; border:1.5px solid var(--line2); border-radius:10px;
+    background:var(--card); color:var(--ink); cursor:pointer; transition:border-color .12s, background .12s, transform .05s;}
+  button:hover{border-color:var(--topic); color:var(--topic);} button:active{transform:scale(.97);}
+  button.primary{background:var(--topic); color:var(--on-color); border-color:var(--topic);}
+  button.primary:hover{color:var(--on-color); filter:brightness(1.08);}
+  button.danger{color:var(--rear); border-color:color-mix(in srgb, var(--rear) 45%, var(--card));}
+  button.danger:hover{background:var(--rear-l);}
 
-  .stage{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px 16px 12px; margin-bottom:14px;
+  .stage{background:var(--card); border:1px solid var(--line); border-radius:16px; box-shadow:var(--shadow); padding:16px 16px 12px; margin-bottom:14px;
     display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:18px; align-items:center;}
   .stage h3{font-size:13px; font-weight:600; text-transform:uppercase; letter-spacing:.05em; color:var(--faint);
     margin:0 0 6px; text-align:center;}
@@ -58,7 +57,7 @@
   .cell.live{border-color:var(--fill); background:var(--fill-l);}
   .cell.stale{color:var(--line2); border-style:dashed; font-weight:400;}
   .cell.flash-in{box-shadow:0 0 0 4px var(--fill-m);}
-  .cell.flash-out{box-shadow:0 0 0 4px #f6d3d2; border-color:var(--cut);}
+  .cell.flash-out{box-shadow:0 0 0 4px var(--cut-l); border-color:var(--cut);}
   .ptrs{display:flex; gap:5px; justify-content:center; min-width:max-content; margin:6px auto 0;}
   .ptr{width:42px; text-align:center; font-size:11px; font-weight:600; line-height:1.25; min-height:30px;}
   .ptr .f{color:var(--front);} .ptr .r{color:var(--rear);}
@@ -73,30 +72,30 @@
   .chips .none{color:var(--faint); font-size:14px; font-style:italic;}
 
   .verdict{text-align:center; font-size:16px; color:var(--muted); min-height:26px; margin:10px 0 14px;}
-  .verdict code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:15px;
-    background:#f1efe8; padding:1px 7px; border-radius:6px; color:var(--ink);}
+  .verdict code{font-family:var(--mono); font-size:14px;
+    background:var(--bg2); padding:1px 7px; border-radius:6px; color:var(--ink);}
   .verdict.err{color:var(--cut);}
   .btns{display:flex; gap:10px; justify-content:center; align-items:center; flex-wrap:wrap;}
 
   .cards{display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-top:18px;}
-  .mcard{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 14px;}
+  .mcard{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 14px;}
   .mcard .k{font-size:12px; color:var(--muted); margin-bottom:3px;}
   .mcard .v{font-size:19px; font-weight:600; font-variant-numeric:tabular-nums;}
   .mcard .f{font-size:11px; color:var(--faint); margin-top:2px;}
   .mcard.front .v{color:var(--front);} .mcard.rear .v{color:var(--rear);} .mcard.count .v{color:var(--fill);}
 
   .lower{display:grid; grid-template-columns:minmax(0,3fr) minmax(0,2fr); gap:14px; margin-top:18px;}
-  .panel{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px;}
+  .panel{background:var(--card); border:1px solid var(--line); border-radius:16px; box-shadow:var(--shadow); padding:14px 16px;}
   .panel h3{font-size:13px; font-weight:600; text-transform:uppercase; letter-spacing:.05em; color:var(--faint); margin:0 0 8px;}
-  pre.code{margin:0; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:13px; line-height:1.55;
+  pre.code{margin:0; font-family:var(--mono); font-size:13px; line-height:1.55;
     overflow-x:auto;}
   pre.code .ln{display:block; padding:0 8px; border-radius:5px; border-left:3px solid transparent; transition:background .2s;}
   pre.code .ln.hl{background:var(--fill-l); border-left-color:var(--fill);}
-  pre.code .ln.hl-err{background:#fbe7e6; border-left-color:var(--cut);}
+  pre.code .ln.hl-err{background:var(--cut-ll); border-left-color:var(--cut);}
   pre.code .c{color:var(--faint);}
   pre.code .k{color:var(--purple);}
   ol.log{list-style:none; margin:0; padding:0; font-size:14px; max-height:300px; overflow-y:auto;}
-  ol.log li{padding:5px 0; border-bottom:1px solid #eeece5; display:flex; gap:10px;}
+  ol.log li{padding:5px 0; border-bottom:1px solid var(--line); display:flex; gap:10px;}
   ol.log li:last-child{border-bottom:none;}
   ol.log .op{font-weight:600; min-width:80px;}
   ol.log .op.enq{color:var(--fill);} ol.log .op.deq{color:var(--front);} ol.log .op.err{color:var(--cut);}
@@ -112,11 +111,14 @@
   }
 </style>
 </head>
-<body>
+<body data-topic="queue">
 <div class="wrap">
-  <a class="back" href="index.html">&larr; All visualizations</a>
-  <h1>Circular queue</h1>
-  <p class="sub">A fixed-size array whose end wraps around to the start, so slots freed by <b>dequeue</b> get reused by <b>enqueue</b>.</p>
+  <div class="page-head">
+    <p class="ph-eyebrow"><span class="ph-num">04</span> Linear structure</p>
+    <h1>Circular Queue</h1>
+    <p class="ph-lead">A fixed-size array whose end wraps around to the start, so slots freed by <b>dequeue</b> get reused by <b>enqueue</b>.
+      Watch the logical ring and the physical array change together.</p>
+  </div>
 
   <div class="controls">
     <div class="ctl"><label for="cap">Capacity N</label><input type="range" id="cap" min="3" max="12" value="8" step="1"><span class="val" id="capout">8</span></div>
@@ -405,7 +407,7 @@ function render(animate){
     var fill = live ? 'var(--fill-l)' : 'var(--bg)';
     var stroke = live ? 'var(--fill)' : 'var(--line2)';
     if (i === flash.in){ fill = 'var(--fill-m)'; }
-    if (i === flash.out){ fill = '#f6d3d2'; stroke = 'var(--cut)'; }
+    if (i === flash.out){ fill = 'var(--cut-l)'; stroke = 'var(--cut)'; }
     slot.setAttribute('fill', fill);
     slot.setAttribute('stroke', stroke);
     slot.setAttribute('stroke-dasharray', !live && arr[i] !== null && i !== flash.out ? '4 3' : '');

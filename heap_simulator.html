@@ -6,10 +6,12 @@
 <title>Heap simulator: insert and delete</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<script src="site.js"></script>
 <style>
 :root{
-  --bg:#EDF1F7; --surface:#FFFFFF; --ink:#1B2540; --muted:#5B6680; --line:#C9D1DF; --nodefill:#FFFFFF;
+  --surface:var(--card); --nodefill:var(--card);
   --new:#6B4FD8; --new-bg:#E8E2FF;
   --cmp:#2370D6; --cmp-bg:#DCEBFF;
   --swap:#C77C0E; --swap-bg:#FFEBC7;
@@ -22,7 +24,7 @@
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --bg:#121828; --surface:#1B2237; --ink:#E5E9F3; --muted:#9AA4BD; --line:#33405D; --nodefill:#232B44;
+    --surface:var(--card); --nodefill:var(--card);
     --new:#A994FF; --new-bg:#352A6B;
     --cmp:#6FAEFF; --cmp-bg:#1C3A66;
     --swap:#F2B451; --swap-bg:#5A3E10;
@@ -32,7 +34,7 @@
   }
 }
 :root[data-theme="dark"]{
-  --bg:#121828; --surface:#1B2237; --ink:#E5E9F3; --muted:#9AA4BD; --line:#33405D; --nodefill:#232B44;
+  --surface:var(--card); --nodefill:var(--card);
   --new:#A994FF; --new-bg:#352A6B;
   --cmp:#6FAEFF; --cmp-bg:#1C3A66;
   --swap:#F2B451; --swap-bg:#5A3E10;
@@ -42,8 +44,8 @@
 }
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *,*::before,*::after{box-sizing:inherit}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.5}
-.wrap{max-width:1140px;margin:0 auto;padding:24px 20px 48px}
+body{font-size:16px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
 h1{font-size:clamp(1.6rem,3.5vw,2.3rem);line-height:1.15;margin:0 0 6px;letter-spacing:-0.01em}
 .sub{color:var(--muted);margin:0 0 20px;max-width:70ch}
 h2{font-size:1.05rem;margin:0 0 10px}
@@ -51,19 +53,19 @@ h2{font-size:1.05rem;margin:0 0 10px}
 .toolbar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-bottom:18px}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--surface)}
 .seg button{border:0;background:transparent;padding:8px 18px;border-radius:999px;font:inherit;font-weight:700;color:var(--muted);cursor:pointer}
-.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.seg button[aria-pressed="true"]{background:var(--topic);color:var(--on-color)}
 .group{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 input[type=number]{width:96px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-variant-numeric:tabular-nums}
-.btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:9px 14px;border-radius:10px;font:inherit;cursor:pointer}
-.btn:hover:not(:disabled){border-color:var(--ink)}
-.btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+.btn{border:1.5px solid var(--line2);font-weight:700;background:var(--surface);color:var(--ink);padding:9px 14px;border-radius:10px;font:inherit;cursor:pointer}
+.btn:hover:not(:disabled){border-color:var(--topic);color:var(--topic)}
+.btn.primary,.btn.primary:hover:not(:disabled){background:var(--topic);color:var(--on-color);border-color:var(--topic);font-weight:700}
 .btn.danger{color:var(--remove);border-color:var(--remove);font-weight:700}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 :focus-visible{outline:3px solid var(--cmp);outline-offset:2px}
 
 .stage{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;align-items:start}
 @media (max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}}
-.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
 .left{display:flex;flex-direction:column;gap:18px;min-width:0}
 
 .msg{font-size:1.1rem;min-height:3.2em;margin:0}
@@ -129,10 +131,13 @@ ol.log li:hover{color:var(--ink)}
 }
 </style>
 </head>
-<body>
+<body data-topic="heap">
 <div class="wrap">
-  <h1>Max-heap and min-heap, step by step</h1>
-  <p class="sub">Insert a value or remove the root, then watch every comparison and swap in both the tree and the array. The root sits at index 1, so the parent of index i is ⌊i/2⌋ and its children are 2i and 2i+1.</p>
+  <div class="page-head">
+  <p class="ph-eyebrow"><span class="ph-num">05</span> Tree structure</p>
+  <h1>Heap: Insert &amp; Delete</h1>
+  <p class="ph-lead">Insert a value or remove the root, then watch every comparison and swap in both the tree and the array. The root sits at index 1, so the parent of index i is ⌊i/2⌋ and its children are 2i and 2i+1.</p>
+  </div>
 
   <div class="toolbar">
     <div class="seg" role="group" aria-label="Heap type">

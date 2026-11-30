@@ -6,34 +6,34 @@
 <title>Sorting Algorithms — Interactive Guide</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<script src="site.js"></script>
 <style>
 :root{
   box-sizing:border-box;
   padding-top:env(safe-area-inset-top,0px);
   padding-bottom:env(safe-area-inset-bottom,0px);
-  --paper:#e9eef2; --panel:#ffffff; --ink:#18263a; --muted:#5c6b7d; --line:#cfd8e1;
-  --grid:rgba(36,70,199,.07); --accent:#2446c7; --accent-ink:#fff;
+  --paper:var(--bg); --panel:var(--card);
+  --grid:color-mix(in srgb, var(--sort) 7%, transparent);
   --bar:#9aa9ba; --cmp:#f0a202; --swap:#d1495b; --sorted:#1f9d7a; --done:#9bd8c4;
   --pivot:#7b4bd1; --key:#2f7de1; --low:#9cc3f5; --high:#f6c98e;
-  --code:#f4f7fa; --hl:#fff0c4; --chip:#eef2f7;
-  --serif:'Literata',Georgia,'Times New Roman',serif;
-  --sans:'Atkinson Hyperlegible',system-ui,-apple-system,'Segoe UI',sans-serif;
-  --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --code:var(--bg2); --hl:#fff0c4; --chip:var(--bg2);
+  --serif:var(--sans);
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --paper:#10161f; --panel:#17202b; --ink:#e4eaf1; --muted:#93a1b2; --line:#2a3645;
-    --grid:rgba(122,160,255,.06); --accent:#86a4ff; --accent-ink:#0c1320;
+    --paper:var(--bg); --panel:var(--card);
+    
     --bar:#4d5d71; --done:#1f5c4b; --low:#2d4f7c; --high:#7a5a2b;
-    --code:#121a24; --hl:#3b3316; --chip:#1f2a37;
+    --code:var(--bg2); --hl:#3b3316; --chip:var(--bg2);
   }
 }
 :root[data-theme="dark"]{
-  --paper:#10161f; --panel:#17202b; --ink:#e4eaf1; --muted:#93a1b2; --line:#2a3645;
-  --grid:rgba(122,160,255,.06); --accent:#86a4ff; --accent-ink:#0c1320;
+  --paper:var(--bg); --panel:var(--card);
+  
   --bar:#4d5d71; --done:#1f5c4b; --low:#2d4f7c; --high:#7a5a2b;
-  --code:#121a24; --hl:#3b3316; --chip:#1f2a37;
+  --code:var(--bg2); --hl:#3b3316; --chip:var(--bg2);
 }
 *,*::before,*::after{box-sizing:inherit}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
@@ -42,28 +42,30 @@ button,select,input{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
 
-.app{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:100vh}
-nav{border-right:1px solid var(--line);padding:22px 16px;position:sticky;top:env(safe-area-inset-top,0px);height:100vh;overflow:auto;background:var(--panel)}
+.app{--accent:var(--topic);--accent-ink:var(--on-color);display:grid;grid-template-columns:230px minmax(0,1fr);min-height:100vh}
+nav{border-right:1px solid var(--line);padding:22px 16px;position:sticky;top:var(--bar-h);height:calc(100vh - var(--bar-h));overflow:auto;background:var(--panel)}
 nav h1{font-family:var(--serif);font-size:1.35rem;line-height:1.2;margin:0 0 4px;font-weight:700}
 nav .sub{color:var(--muted);font-size:.85rem;margin:0 0 18px}
 nav .grp{font-size:.8rem;color:var(--muted);margin:16px 6px 6px;font-weight:700}
 nav button{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 10px;border-radius:7px;cursor:pointer;font-size:.95rem}
 nav button:hover{background:var(--chip)}
-nav button.on{background:var(--accent);color:var(--accent-ink)}
+nav button.on{background:var(--accent);color:var(--accent-ink);font-weight:700}
 .themebtn{margin-top:22px;font-size:.85rem!important;color:var(--muted)}
 
 main{padding:28px clamp(14px,3vw,36px) 60px;max-width:1280px;width:100%}
+main > .page-head{padding-top:4px}
 .phead h2{font-family:var(--serif);font-size:clamp(1.7rem,3vw,2.3rem);margin:0;line-height:1.15}
 .phead p{color:var(--muted);max-width:70ch;margin:6px 0 18px}
 
 .stage{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:18px;align-items:start}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
 .toolbar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;font-size:.9rem;margin-bottom:12px}
 .toolbar label{display:flex;align-items:center;gap:6px;color:var(--muted)}
 .toolbar select,.toolbar input[type=text]{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:4px 8px}
 .toolbar input[type=text]{width:170px;font-family:var(--mono);font-size:.82rem}
-.btn{border:1px solid var(--line);background:var(--paper);border-radius:7px;padding:5px 11px;cursor:pointer;font-size:.9rem}
-.btn:hover{border-color:var(--accent)}
+.btn{border:1.5px solid var(--line2);background:var(--card);border-radius:10px;padding:6px 12px;cursor:pointer;font-size:.9rem;font-weight:700}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.primary:hover{color:var(--accent-ink);filter:brightness(1.08)}
 .btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .err{color:var(--swap);font-size:.85rem;width:100%}
 
@@ -151,7 +153,7 @@ td.wrap{white-space:normal;min-width:220px}
 @media (max-width: 980px){ .stage{grid-template-columns:minmax(0,1fr)} }
 @media (max-width: 760px){
   .app{grid-template-columns:minmax(0,1fr)}
-  nav{position:sticky;top:0;height:auto;border-right:0;border-bottom:1px solid var(--line);padding:10px 12px calc(10px) ;display:flex;gap:6px;overflow-x:auto;align-items:center;z-index:5;padding-top:calc(10px + env(safe-area-inset-top,0px));top:0}
+  nav{position:sticky;top:var(--bar-h);height:auto;border-right:0;border-bottom:1px solid var(--line);padding:10px 12px calc(10px) ;display:flex;gap:6px;overflow-x:auto;align-items:center;z-index:5;padding-top:10px;top:var(--bar-h)}
   :root{padding-top:0}
   nav h1,nav .sub,nav .grp{display:none}
   nav button{display:inline-block;width:auto;white-space:nowrap;flex:none}
@@ -161,10 +163,16 @@ td.wrap{white-space:normal;min-width:220px}
 }
 </style>
 </head>
-<body>
+<body data-topic="sort">
 <div class="app">
   <nav id="nav" aria-label="Topics"></nav>
   <main>
+    <div class="page-head">
+      <p class="ph-eyebrow"><span class="ph-num">03</span> Sorting</p>
+      <h1>Sorting Algorithms</h1>
+      <p class="ph-lead">Simulations, pseudocode, and analysis for nine sorting algorithms. Pick an algorithm from the list,
+        then step through it or let it play.</p>
+    </div>
     <section id="player" hidden>
       <div class="phead"><h2 id="pTitle"></h2><p id="pBlurb"></p></div>
       <div class="stage">
@@ -846,16 +854,9 @@ const NAV = [
   ['Theory and practice', [['lower', 'Lower bounds'], ['external', 'External sort']]]
 ];
 const nav = $('#nav');
-nav.innerHTML = `<h1>Sorting, step by step</h1><p class="sub">Simulations, pseudocode, analysis</p>` +
-  NAV.map(([g, items]) => `<div class="grp">${g}</div>` + items.map(([id, label]) => `<button data-id="${id}">${label}</button>`).join('')).join('') +
-  `<button class="themebtn" id="themeBtn">Toggle light / dark</button>`;
+nav.innerHTML =
+  NAV.map(([g, items]) => `<div class="grp">${g}</div>` + items.map(([id, label]) => `<button data-id="${id}">${label}</button>`).join('')).join('');
 nav.addEventListener('click', e => { const b = e.target.closest('button[data-id]'); if (b) go(b.dataset.id); });
-$('#themeBtn').onclick = () => {
-  const r = document.documentElement;
-  const dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-  r.dataset.theme = dark ? 'light' : 'dark';
-  try { localStorage.setItem('theme', r.dataset.theme); } catch (e) {}
-};
 try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
 
 /* ============ Player ============ */

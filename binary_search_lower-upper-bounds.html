@@ -6,24 +6,30 @@
 <title>Binary Search — Upper &amp; Lower Bound</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,700;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<script src="site.js"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
-  --ink:#0f1117;--ink-2:#3a3d4a;--ink-3:#6b7080;--ink-4:#9aa0b0;
-  --surface:#f7f8fc;--card:#ffffff;--rule:#e2e5ef;
+  --ink-2:var(--ink2);--ink-3:var(--muted);--ink-4:var(--faint);
+  --surface:var(--bg);--rule:var(--line);
   --lb:#2563eb;--lb-tint:#eff4ff;--lb-mid:#93b8fa;
   --ub:#7c3aed;--ub-tint:#f5f0ff;--ub-mid:#c4a8fa;
   --ok:#059669;--ok-tint:#ecfdf5;
   --mid-hl:#f59e0b;--mid-tint:#fffbeb;
-  --mono:'JetBrains Mono',monospace;
-  --sans:'Inter',sans-serif;
-  --serif:'Playfair Display',Georgia,serif;
+  --lo-c:#dc2626;--lo-t:#fee2e2;--hi-c:#7c3aed;--hi-t:#ede9fe;--mid-c:#92400e;--mid-t:#fef3c7;--amber:#d97706;
+  --log-bg:var(--bg);--thead:var(--bg2);--code-chip:var(--bg2);
+  --insight-b:#fcd34d;--ok-b:#a7f3d0;--ok-b2:#6ee7b7;--eq-t:#f0fdf4;--eq-b:#86efac;
+  --serif:var(--sans);
   --radius:10px;--r-lg:16px;
 }
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --lb:#7aa7f7;--lb-tint:#1b2a4a;--lb-mid:#34507f;--ub:#b195f5;--ub-tint:#2a2142;--ub-mid:#54418a;--ok:#4fd39a;--ok-tint:#15392c;--mid-hl:#f2b451;--mid-tint:#3a2e12;--lo-c:#ff8a8a;--lo-t:#4a1f22;--hi-c:#b195f5;--hi-t:#2e2447;--mid-c:#f6c26b;--mid-t:#43341a;--amber:#f2b451;--code-chip:#2c2c33;--insight-b:#7a5d1c;--ok-b:#1f6b4c;--ok-b2:#2a8a62;--eq-t:#163326;--eq-b:#2a7a52; } }
+:root[data-theme="dark"]{ --lb:#7aa7f7;--lb-tint:#1b2a4a;--lb-mid:#34507f;--ub:#b195f5;--ub-tint:#2a2142;--ub-mid:#54418a;--ok:#4fd39a;--ok-tint:#15392c;--mid-hl:#f2b451;--mid-tint:#3a2e12;--lo-c:#ff8a8a;--lo-t:#4a1f22;--hi-c:#b195f5;--hi-t:#2e2447;--mid-c:#f6c26b;--mid-t:#43341a;--amber:#f2b451;--code-chip:#2c2c33;--insight-b:#7a5d1c;--ok-b:#1f6b4c;--ok-b2:#2a8a62;--eq-t:#163326;--eq-b:#2a7a52; }
+
 html{scroll-behavior:smooth}
-body{font-family:var(--sans);background:var(--surface);color:var(--ink);line-height:1.6;font-size:15px}
-.page-wrap{max-width:880px;margin:0 auto;padding:0 24px 80px}
+body{font-size:15px}
+.page-wrap{max-width:1080px;margin:0 auto;padding:0 20px}
 
 /* Hero */
 .hero{padding:72px 0 56px;border-bottom:1px solid var(--rule);margin-bottom:56px}
@@ -37,11 +43,11 @@ body{font-family:var(--sans);background:var(--surface);color:var(--ink);line-hei
 .stat-label{font-size:12px;color:var(--ink-4);margin-top:2px}
 
 /* Nav */
-.chapter-nav{position:sticky;top:0;z-index:50;background:rgba(247,248,252,.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--rule);margin:0 -24px 48px;padding:0 24px;overflow-x:auto;white-space:nowrap}
+.chapter-nav{position:sticky;top:var(--bar-h);z-index:50;background:color-mix(in srgb, var(--bg) 92%, transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid var(--rule);margin:0 -20px 48px;padding:0 20px;overflow-x:auto;white-space:nowrap}
 .chapter-nav-inner{display:flex}
-.ch-tab{display:inline-block;padding:14px 20px;font-size:13px;font-weight:500;color:var(--ink-3);border-bottom:2px solid transparent;cursor:pointer;transition:color .2s,border-color .2s;text-decoration:none;white-space:nowrap}
+.ch-tab{display:inline-block;padding:14px 20px;font-size:14px;font-weight:700;color:var(--ink-3);border-bottom:2px solid transparent;cursor:pointer;transition:color .2s,border-color .2s;text-decoration:none;white-space:nowrap}
 .ch-tab:hover{color:var(--ink)}
-.ch-tab.active{color:var(--lb);border-bottom-color:var(--lb)}
+.ch-tab.active{color:var(--topic);border-bottom-color:var(--topic)}
 
 /* Section */
 .section{margin-bottom:72px}
@@ -66,16 +72,16 @@ body{font-family:var(--sans);background:var(--surface);color:var(--ink);line-hei
 .def-block p{font-size:14px;color:var(--ink-2);line-height:1.65}
 
 /* Insight */
-.insight{background:var(--mid-tint);border:1px solid #fcd34d;border-left:4px solid var(--mid-hl);border-radius:var(--radius);padding:16px 20px;font-size:14px;color:var(--ink-2);line-height:1.7;margin:20px 0}
+.insight{background:var(--mid-tint);border:1px solid var(--insight-b);border-left:4px solid var(--mid-hl);border-radius:var(--radius);padding:16px 20px;font-size:14px;color:var(--ink-2);line-height:1.7;margin:20px 0}
 .insight strong{color:var(--ink)}
-code{font-family:var(--mono);font-size:.88em;background:#e8eaf4;padding:1px 5px;border-radius:4px}
+code{font-family:var(--mono);font-size:.88em;background:var(--code-chip);padding:1px 5px;border-radius:4px}
 
 /* Static concept array */
 .concept-arr-wrap{margin:28px 0}
 .concept-arr{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
 .c-cell{display:flex;flex-direction:column;align-items:center;gap:4px}
 .c-box{width:52px;height:52px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:18px;font-weight:700;border:1.5px solid var(--rule);background:var(--card);color:var(--ink)}
-.c-box.target-val{background:#ecfdf5;border-color:#6ee7b7;color:var(--ok)}
+.c-box.target-val{background:var(--ok-tint);border-color:var(--ok-b2);color:var(--ok)}
 .c-box.lb-mark{background:var(--lb-tint);border-color:var(--lb);color:var(--lb)}
 .c-box.ub-mark{background:var(--ub-tint);border-color:var(--ub);color:var(--ub)}
 .c-idx{font-family:var(--mono);font-size:11px;color:var(--ink-4)}
@@ -118,7 +124,7 @@ code{font-family:var(--mono);font-size:.88em;background:#e8eaf4;padding:1px 5px;
 .tag-ub{display:inline-block;background:var(--ub-tint);color:var(--ub);font-size:11px;font-weight:600;padding:2px 7px;border-radius:4px}
 
 /* Simulation */
-.sim-outer{background:var(--card);border:1px solid var(--rule);border-radius:var(--r-lg);overflow:hidden;margin:24px 0}
+.sim-outer{background:var(--card);border:1px solid var(--rule);border-radius:var(--r-lg);overflow:hidden;margin:24px 0;box-shadow:var(--shadow)}
 .sim-header{background:#0f1117;padding:16px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
 .sim-header-title{font-family:var(--mono);font-size:13px;font-weight:600;color:#cdd6f4}
 .sim-body{padding:24px}
@@ -127,7 +133,7 @@ input[type=number]:focus{border-color:var(--lb)}
 .sim-arr{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0}
 .s-cell{display:flex;flex-direction:column;align-items:center;gap:3px}
 .s-box{width:50px;height:50px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:16px;font-weight:700;border:1.5px solid var(--rule);background:var(--card);color:var(--ink);transition:background .3s,border-color .3s,color .3s,opacity .3s}
-.s-box.active{background:#fef3c7;border-color:var(--mid-hl);color:#92400e}
+.s-box.active{background:var(--mid-t);border-color:var(--mid-hl);color:var(--mid-c)}
 .s-box.ans-box{background:var(--ok-tint);border-color:var(--ok);color:var(--ok)}
 .s-box.dead{opacity:.25}
 .s-box.lb-final{background:var(--lb-tint);border-color:var(--lb);color:var(--lb)}
@@ -136,31 +142,31 @@ input[type=number]:focus{border-color:var(--lb)}
 .ptr-row{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}
 .ptr-cell{width:50px;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:36px;justify-content:flex-end}
 .s-ptr{font-size:10px;font-weight:700;padding:2px 5px;border-radius:3px}
-.s-ptr.lo{background:#fee2e2;color:#dc2626}
-.s-ptr.hi{background:#ede9fe;color:#7c3aed}
-.s-ptr.mid{background:#fef3c7;color:#92400e}
+.s-ptr.lo{background:var(--lo-t);color:var(--lo-c)}
+.s-ptr.hi{background:var(--hi-t);color:var(--hi-c)}
+.s-ptr.mid{background:var(--mid-t);color:var(--mid-c)}
 .s-ptr.ans{background:var(--ok-tint);color:var(--ok)}
 
 /* Var display */
 .var-row{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0;font-family:var(--mono);font-size:13px}
 .var-badge{padding:6px 14px;border-radius:8px}
-.var-badge.lo-b{background:#fee2e2}
-.var-badge.hi-b{background:#ede9fe}
-.var-badge.mid-b{background:#fef3c7}
+.var-badge.lo-b{background:var(--lo-t)}
+.var-badge.hi-b{background:var(--hi-t)}
+.var-badge.mid-b{background:var(--mid-t)}
 .var-badge.ans-b{background:var(--ok-tint)}
 
 /* Log & history */
-.sim-log{background:#f8f9fc;border:1px solid var(--rule);border-radius:var(--radius);padding:14px 16px;font-size:13px;color:var(--ink-2);line-height:1.65;min-height:52px;margin-top:14px;font-family:var(--mono)}
-.sim-log .lo-c{color:#dc2626;font-weight:600}
-.sim-log .hi-c{color:#7c3aed;font-weight:600}
-.sim-log .mid-c{color:#d97706;font-weight:600}
+.sim-log{background:var(--log-bg);border:1px solid var(--rule);border-radius:var(--radius);padding:14px 16px;font-size:13px;color:var(--ink-2);line-height:1.65;min-height:52px;margin-top:14px;font-family:var(--mono)}
+.sim-log .lo-c{color:var(--lo-c);font-weight:600}
+.sim-log .hi-c{color:var(--hi-c);font-weight:600}
+.sim-log .mid-c{color:var(--amber);font-weight:600}
 .sim-log .ans-c{color:var(--ok);font-weight:600}
 .sim-log .done{color:var(--ok);font-weight:700}
-.sim-log .cond{color:#0f1117;background:#e8eaf4;padding:1px 5px;border-radius:3px}
+.sim-log .cond{color:var(--ink);background:var(--code-chip);padding:1px 5px;border-radius:3px}
 .step-hist{margin-top:14px;border:1px solid var(--rule);border-radius:var(--radius);overflow:hidden;max-height:190px;overflow-y:auto}
 .step-hist::-webkit-scrollbar{width:5px}
 .step-hist::-webkit-scrollbar-thumb{background:var(--rule);border-radius:3px}
-.step-hist-hdr{background:#f0f1f6;padding:8px 14px;font-family:var(--mono);font-size:11px;color:var(--ink-4);text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid var(--rule);position:sticky;top:0}
+.step-hist-hdr{background:var(--thead);padding:8px 14px;font-family:var(--mono);font-size:11px;color:var(--ink-4);text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid var(--rule);position:sticky;top:0}
 .step-row{padding:7px 14px;border-bottom:1px solid var(--rule);font-family:var(--mono);font-size:12px;color:var(--ink-2);display:flex;gap:16px;flex-wrap:wrap}
 .step-row:last-child{border-bottom:none}
 .step-row .sn{color:var(--ink-4)}
@@ -168,18 +174,18 @@ input[type=number]:focus{border-color:var(--lb)}
 .step-row .act.r{color:var(--ub)}
 
 /* Buttons */
-.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 18px;border-radius:var(--radius);font-size:13px;font-weight:500;cursor:pointer;transition:background .15s,color .15s,border-color .15s;border:1px solid transparent;font-family:var(--sans)}
-.btn-primary{background:var(--ink);color:#fff}
-.btn-primary:hover{background:var(--ink-2)}
-.btn-outline{background:var(--card);border-color:var(--rule);color:var(--ink-2)}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 18px;border-radius:var(--radius);font-size:13px;font-weight:700;cursor:pointer;transition:background .15s,color .15s,border-color .15s;border:1px solid transparent;font-family:var(--sans)}
+.btn-primary{background:var(--topic);color:var(--on-color)}
+.btn-primary:hover{filter:brightness(1.08)}
+.btn-outline{background:var(--card);border-color:var(--line2);color:var(--ink-2);border-width:1.5px}
 .btn-outline:hover{border-color:var(--ink-3);color:var(--ink)}
 .btn-lb{background:var(--lb-tint);border-color:var(--lb-mid);color:var(--lb)}
-.btn-lb:hover{background:var(--lb);color:#fff}
+.btn-lb:hover{background:var(--lb);color:var(--on-color)}
 .btn-ub{background:var(--ub-tint);border-color:var(--ub-mid);color:var(--ub)}
-.btn-ub:hover{background:var(--ub);color:#fff}
+.btn-ub:hover{background:var(--ub);color:var(--on-color)}
 .btn-sm{padding:5px 12px;font-size:12px}
 .btn:disabled{opacity:.4;cursor:not-allowed}
-.btn-done{display:none;padding:5px 14px;border-radius:20px;font-size:12px;font-weight:600;background:var(--ok-tint);color:var(--ok);border:1px solid #a7f3d0}
+.btn-done{display:none;padding:5px 14px;border-radius:20px;font-size:12px;font-weight:600;background:var(--ok-tint);color:var(--ok);border:1px solid var(--ok-b)}
 .btn-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
 
 /* Dual sim */
@@ -195,22 +201,22 @@ input[type=number]:focus{border-color:var(--lb)}
 .mini-arr{display:flex;gap:5px;flex-wrap:wrap}
 .m-cell{display:flex;flex-direction:column;align-items:center;gap:2px}
 .m-box{width:40px;height:40px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:14px;font-weight:700;border:1.5px solid var(--rule);background:var(--card);color:var(--ink);transition:all .3s}
-.m-box.m-active{background:#fef3c7;border-color:var(--mid-hl);color:#92400e}
+.m-box.m-active{background:var(--mid-t);border-color:var(--mid-hl);color:var(--mid-c)}
 .m-box.m-ans{background:var(--ok-tint);border-color:var(--ok);color:var(--ok)}
 .m-box.m-dead{opacity:.22}
 .m-idx{font-family:var(--mono);font-size:10px;color:var(--ink-4)}
 .m-ptr-row{display:flex;gap:5px;margin:4px 0;flex-wrap:wrap}
 .m-ptr-cell{width:40px;min-height:18px;display:flex;justify-content:center}
 .m-ptr{font-size:9px;font-weight:700;padding:1px 4px;border-radius:3px}
-.m-ptr.lo{background:#fee2e2;color:#dc2626}
-.m-ptr.hi{background:#ede9fe;color:#7c3aed}
-.m-ptr.mid{background:#fef3c7;color:#92400e}
+.m-ptr.lo{background:var(--lo-t);color:var(--lo-c)}
+.m-ptr.hi{background:var(--hi-t);color:var(--hi-c)}
+.m-ptr.mid{background:var(--mid-t);color:var(--mid-c)}
 .m-ptr.ans{background:var(--ok-tint);color:var(--ok)}
-.mini-log{font-family:var(--mono);font-size:11px;color:var(--ink-2);background:#f8f9fc;border:1px solid var(--rule);border-radius:8px;padding:10px 12px;margin-top:10px;min-height:38px;line-height:1.6}
+.mini-log{font-family:var(--mono);font-size:11px;color:var(--ink-2);background:var(--log-bg);border:1px solid var(--rule);border-radius:8px;padding:10px 12px;margin-top:10px;min-height:38px;line-height:1.6}
 
 /* Complexity table */
 .cmx-table{width:100%;border-collapse:collapse;margin:20px 0;font-size:14px}
-.cmx-table th{background:#f0f1f6;font-weight:600;padding:10px 14px;text-align:left;font-family:var(--mono);font-size:12px;color:var(--ink-3);border-bottom:1px solid var(--rule);letter-spacing:.04em}
+.cmx-table th{background:var(--thead);font-weight:600;padding:10px 14px;text-align:left;font-family:var(--mono);font-size:12px;color:var(--ink-3);border-bottom:1px solid var(--rule);letter-spacing:.04em}
 .cmx-table td{padding:10px 14px;border-bottom:1px solid var(--rule);color:var(--ink-2)}
 .cmx-table tr:last-child td{border-bottom:none}
 
@@ -220,20 +226,16 @@ input[type=number]:focus{border-color:var(--lb)}
 .footer-note{font-size:12px;color:var(--ink-4)}
 </style>
 </head>
-<body>
+<body data-topic="bounds">
 <div class="page-wrap">
 
-<!-- HERO -->
-<header class="hero">
-  <div class="hero-eyebrow"><span></span>Algorithm Lecture Series</div>
-  <h1>Binary Search<br><em>Bounds</em></h1>
-  <p class="hero-sub">Lower bound and upper bound — two algorithms, one character of difference, and the foundation of half of all competitive programming problems.</p>
-  <div class="hero-stats">
-    <div class="stat"><div class="stat-num">O(log n)</div><div class="stat-label">time complexity</div></div>
-    <div class="stat"><div class="stat-num">O(1)</div><div class="stat-label">space complexity</div></div>
-    <div class="stat"><div class="stat-num">1 char</div><div class="stat-label">difference between them</div></div>
-  </div>
-</header>
+<div class="page-head">
+  <p class="ph-eyebrow"><span class="ph-num">02</span> Searching</p>
+  <h1>Binary Search: <em>Lower &amp; Upper Bound</em></h1>
+  <p class="ph-lead">Two algorithms with a one-character difference between them. Lower bound finds the first position where x could go;
+    upper bound finds the first position past it. Both are the basis of many competitive programming problems.</p>
+  <div class="ph-chips"><span class="ph-chip">O(log n) time</span><span class="ph-chip">O(1) space</span><span class="ph-chip">1 character difference</span><span class="ph-chip">C++ STL</span></div>
+</div>
 
 <!-- NAV -->
 <nav class="chapter-nav">
@@ -586,7 +588,7 @@ input[type=number]:focus{border-color:var(--lb)}
   <div class="section-label">Chapter 03</div>
   <h2 class="section-title">Lower bound — step-by-step simulation</h2>
   <p class="section-body">
-    Watch the algorithm shrink its search window one iteration at a time. <span style="color:#d97706;font-weight:600">Amber</span> = current <code>mid</code>. <span style="color:#dc2626;font-weight:600">Red lo</span> and <span style="color:#7c3aed;font-weight:600">purple hi</span> mark the active window. <span style="color:var(--ok);font-weight:600">Green ans</span> is the best candidate found so far. Dimmed cells are outside the search window.
+    Watch the algorithm shrink its search window one iteration at a time. <span style="color:var(--amber);font-weight:600">Amber</span> = current <code>mid</code>. <span style="color:var(--lo-c);font-weight:600">Red lo</span> and <span style="color:var(--hi-c);font-weight:600">purple hi</span> mark the active window. <span style="color:var(--ok);font-weight:600">Green ans</span> is the best candidate found so far. Dimmed cells are outside the search window.
   </p>
 
   <div class="sim-outer">
@@ -719,7 +721,7 @@ input[type=number]:focus{border-color:var(--lb)}
     <div style="font-family:var(--mono);font-size:13px;color:var(--ink-3)">
       Iteration: <strong id="dual-iter-count" style="color:var(--ink)">—</strong>
     </div>
-    <div id="dual-diverge-badge" style="display:none;padding:4px 12px;border-radius:20px;background:#fff3cd;border:1px solid #ffc107;font-size:12px;font-weight:600;color:#856404">
+    <div id="dual-diverge-badge" style="display:none;padding:4px 12px;border-radius:20px;background:var(--mid-t);border:1px solid var(--mid-hl);font-size:12px;font-weight:600;color:var(--mid-c)">
       ⚡ Algorithms diverged here!
     </div>
     <span class="btn-done" id="dual-done" style="margin-left:auto">✓ Both finished</span>
@@ -739,13 +741,13 @@ input[type=number]:focus{border-color:var(--lb)}
         <div id="dual-lb-ptrs" style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:12px"></div>
         <!-- var badges -->
         <div style="display:flex;gap:8px;flex-wrap:wrap;font-family:var(--mono);font-size:12px;margin-bottom:12px">
-          <div style="padding:4px 10px;border-radius:6px;background:#fee2e2">lo=<strong id="dlb-lo" style="color:#dc2626">0</strong></div>
-          <div style="padding:4px 10px;border-radius:6px;background:#ede9fe">hi=<strong id="dlb-hi" style="color:#7c3aed">12</strong></div>
-          <div style="padding:4px 10px;border-radius:6px;background:#fef3c7">mid=<strong id="dlb-mid" style="color:#92400e">—</strong></div>
+          <div style="padding:4px 10px;border-radius:6px;background:var(--lo-t)">lo=<strong id="dlb-lo" style="color:var(--lo-c)">0</strong></div>
+          <div style="padding:4px 10px;border-radius:6px;background:var(--hi-t)">hi=<strong id="dlb-hi" style="color:var(--hi-c)">12</strong></div>
+          <div style="padding:4px 10px;border-radius:6px;background:var(--mid-t)">mid=<strong id="dlb-mid" style="color:var(--mid-c)">—</strong></div>
           <div style="padding:4px 10px;border-radius:6px;background:var(--ok-tint)">ans=<strong id="dlb-ans" style="color:var(--ok)">—</strong></div>
         </div>
         <!-- decision box -->
-        <div id="dual-lb-decision" style="background:#f8f9fc;border:1px solid var(--rule);border-radius:8px;padding:11px 14px;font-size:12px;font-family:var(--mono);color:var(--ink-2);line-height:1.7;min-height:48px">Waiting to start…</div>
+        <div id="dual-lb-decision" style="background:var(--log-bg);border:1px solid var(--rule);border-radius:8px;padding:11px 14px;font-size:12px;font-family:var(--mono);color:var(--ink-2);line-height:1.7;min-height:48px">Waiting to start…</div>
       </div>
     </div>
 
@@ -759,12 +761,12 @@ input[type=number]:focus{border-color:var(--lb)}
         <div id="dual-ub-arr" style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px"></div>
         <div id="dual-ub-ptrs" style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:12px"></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;font-family:var(--mono);font-size:12px;margin-bottom:12px">
-          <div style="padding:4px 10px;border-radius:6px;background:#fee2e2">lo=<strong id="dub-lo" style="color:#dc2626">0</strong></div>
-          <div style="padding:4px 10px;border-radius:6px;background:#ede9fe">hi=<strong id="dub-hi" style="color:#7c3aed">12</strong></div>
-          <div style="padding:4px 10px;border-radius:6px;background:#fef3c7">mid=<strong id="dub-mid" style="color:#92400e">—</strong></div>
+          <div style="padding:4px 10px;border-radius:6px;background:var(--lo-t)">lo=<strong id="dub-lo" style="color:var(--lo-c)">0</strong></div>
+          <div style="padding:4px 10px;border-radius:6px;background:var(--hi-t)">hi=<strong id="dub-hi" style="color:var(--hi-c)">12</strong></div>
+          <div style="padding:4px 10px;border-radius:6px;background:var(--mid-t)">mid=<strong id="dub-mid" style="color:var(--mid-c)">—</strong></div>
           <div style="padding:4px 10px;border-radius:6px;background:var(--ok-tint)">ans=<strong id="dub-ans" style="color:var(--ok)">—</strong></div>
         </div>
-        <div id="dual-ub-decision" style="background:#f8f9fc;border:1px solid var(--rule);border-radius:8px;padding:11px 14px;font-size:12px;font-family:var(--mono);color:var(--ink-2);line-height:1.7;min-height:48px">Waiting to start…</div>
+        <div id="dual-ub-decision" style="background:var(--log-bg);border:1px solid var(--rule);border-radius:8px;padding:11px 14px;font-size:12px;font-family:var(--mono);color:var(--ink-2);line-height:1.7;min-height:48px">Waiting to start…</div>
       </div>
     </div>
   </div>
@@ -805,10 +807,7 @@ input[type=number]:focus{border-color:var(--lb)}
   </div>
 </section>
 
-<footer class="page-footer">
-  <div class="footer-brand">Binary Search — Upper &amp; Lower Bound</div>
-  <div class="footer-note">Side-by-side array: [2, 5, 8, 8, 8, 12, 16, 23, 23, 38, 56, 72] &nbsp;·&nbsp; All simulations run live in the browser</div>
-</footer>
+
 </div>
 
 <script>
@@ -953,7 +952,7 @@ function renderDualPane(mode,mid){
     cell.style.cssText='display:flex;flex-direction:column;align-items:center;gap:2px';
     const box=document.createElement('div');
     let bg='var(--card)',bc='var(--rule)',tc='var(--ink)',op='1';
-    if(i===mid){bg='#fef3c7';bc='#f59e0b';tc='#92400e';}
+    if(i===mid){bg='var(--mid-t)';bc='var(--mid-hl)';tc='var(--mid-c)';}
     else if(i===s.ans&&s.ans<DN&&!s.done){bg='var(--ok-tint)';bc='var(--ok)';tc='var(--ok)';}
     if(!s.done&&(i<s.lo||i>=s.hi)&&i!==mid)op='0.22';
     if(s.done&&i===s.ans&&s.ans<DN){
@@ -962,7 +961,7 @@ function renderDualPane(mode,mid){
       tc=mode==='lb'?'var(--lb)':'var(--ub)';
     }
     /* highlight target-equal cells */
-    if(v===t&&i!==mid&&!(i===s.ans&&s.ans<DN)){bg='#f0fdf4';bc='#86efac';}
+    if(v===t&&i!==mid&&!(i===s.ans&&s.ans<DN)){bg='var(--eq-t)';bc='var(--eq-b)';}
     box.style.cssText=`width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:13px;font-weight:700;border:1.5px solid ${bc};background:${bg};color:${tc};opacity:${op};transition:all .3s`;
     box.textContent=v;
     const idx=document.createElement('div');
@@ -1027,14 +1026,14 @@ function stepDualMode(mode){
 
   if(cond){
     newVal=mid+1;
-    decision=`<span style="color:#dc2626;font-weight:600">arr[${mid}] = ${v} ${mode==='lb'?'&lt;':'&le;'} ${t}</span> → condition TRUE<br>`+
-      `→ mid is too small, search right: <span style="color:#dc2626;font-weight:700">lo = ${mid+1}</span>`;
+    decision=`<span style="color:var(--lo-c);font-weight:600">arr[${mid}] = ${v} ${mode==='lb'?'&lt;':'&le;'} ${t}</span> → condition TRUE<br>`+
+      `→ mid is too small, search right: <span style="color:var(--lo-c);font-weight:700">lo = ${mid+1}</span>`;
     s.lo=mid+1;
   }else{
     newVal=mid;
     s.ans=mid;
     decision=`<span style="color:var(--ok);font-weight:600">arr[${mid}] = ${v} ${mode==='lb'?'&ge;':'&gt;'} ${t}</span> → condition FALSE<br>`+
-      `→ valid candidate! <span style="color:var(--ok);font-weight:700">ans = ${mid}</span>, search left: <span style="color:#7c3aed;font-weight:700">hi = ${mid}</span>`;
+      `→ valid candidate! <span style="color:var(--ok);font-weight:700">ans = ${mid}</span>, search left: <span style="color:var(--hi-c);font-weight:700">hi = ${mid}</span>`;
     s.hi=mid;
   }
   renderDualPane(mode,mid);
@@ -1050,12 +1049,12 @@ function appendLog(iter,lbRes,ubRes){
   const t=getDualTgt();
 
   const row=document.createElement('div');
-  row.style.cssText=`border-bottom:1px solid var(--rule);${diverged?'background:#fffbeb;':''}`;
+  row.style.cssText=`border-bottom:1px solid var(--rule);${diverged?'background:var(--mid-tint);':''}`;
 
   const header=document.createElement('div');
   header.style.cssText='padding:8px 14px 4px;display:flex;align-items:center;gap:12px;flex-wrap:wrap';
   header.innerHTML=`<span style="font-family:var(--mono);font-size:11px;font-weight:700;color:var(--ink-4)">ITER ${iter}</span>`+
-    (diverged?`<span style="font-size:11px;font-weight:700;color:#d97706;background:#fef3c7;padding:2px 8px;border-radius:10px">⚡ DIVERGES HERE — arr[mid]==target handled differently</span>`:'');
+    (diverged?`<span style="font-size:11px;font-weight:700;color:var(--amber);background:var(--mid-t);padding:2px 8px;border-radius:10px">⚡ DIVERGES HERE — arr[mid]==target handled differently</span>`:'');
   row.appendChild(header);
 
   const grid=document.createElement('div');
@@ -1070,7 +1069,7 @@ function appendLog(iter,lbRes,ubRes){
       const arrow=res.cond?`lo → ${res.newVal}`:`hi → ${res.newVal}, ans=${res.ans}`;
       d.innerHTML=`<span style="font-weight:700;color:${mode==='lb'?'var(--lb)':'var(--ub)'}">${mode}</span> &nbsp;mid=${res.mid} (val=${res.v})<br>`+
         `${res.condStr} → <span style="font-weight:700">${res.condResult?'TRUE':'FALSE'}</span><br>`+
-        `<span style="color:${res.condResult?'#dc2626':'var(--ok)'}">→ ${arrow}</span>`;
+        `<span style="color:${res.condResult?'var(--lo-c)':'var(--ok)'}">→ ${arrow}</span>`;
     }
     return d;
   }

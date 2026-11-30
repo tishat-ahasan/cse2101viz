@@ -4,138 +4,448 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>CSE2101 Data Structures — Visualizations</title>
+<meta name="description" content="Interactive, step-by-step simulations of data structures and algorithms for CSE2101.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect width=%27100%27 height=%27100%27 rx=%2718%27 fill=%27%230f6e56%27/%3E%3Crect x=%2718%27 y=%2740%27 width=%2764%27 height=%2720%27 rx=%274%27 fill=%27%23afa9ec%27 opacity=%270.5%27/%3E%3Crect x=%2750%27 y=%2740%27 width=%2732%27 height=%2720%27 rx=%274%27 fill=%27%23e24b4a%27 opacity=%270.35%27/%3E%3Cline x1=%2750%27 y1=%2730%27 x2=%2750%27 y2=%2770%27 stroke=%27%231d9e75%27 stroke-width=%276%27/%3E%3Ccircle cx=%2750%27 cy=%2750%27 r=%277%27 fill=%27%231d9e75%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<script src="site.js"></script>
 <style>
-  :root{
-    --bg:#faf9f5; --card:#ffffff; --ink:#2c2c2a; --muted:#5f5e5a; --faint:#888780;
-    --line:#d3d1c7; --line2:#b4b2a9;
-    --accent:#0f6e56; --accent-l:#1d9e75; --purple:#534ab7; --lo:#185fa5; --hi:#993c1d;
-  }
   *{box-sizing:border-box;}
-  body{margin:0; background:var(--bg); color:var(--ink);
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-    line-height:1.6; padding:40px 24px;}
-  .wrap{max-width:860px; margin:0 auto;}
+  html{scroll-behavior:smooth;}
 
-  header{text-align:center; margin-bottom:40px;}
-  .course-tag{display:inline-block; font-size:13px; letter-spacing:.06em; text-transform:uppercase;
-    color:var(--accent); background:#e3f4ee; padding:5px 14px; border-radius:20px; margin-bottom:16px;}
-  h1{font-size:34px; font-weight:600; margin:0 0 6px; line-height:1.25;}
-  .course-sub{font-size:17px; color:var(--muted); margin:0;}
+  .wrap{max-width:1040px; margin:0 auto; padding:0 20px;}
+  a{color:inherit;}
 
-  .prof{display:flex; align-items:center; gap:16px; justify-content:center; margin-top:26px;
-    background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px 22px;
-    max-width:520px; margin-left:auto; margin-right:auto;}
-  .avatar{width:52px; height:52px; border-radius:50%; background:var(--accent); color:#fff;
-    display:flex; align-items:center; justify-content:center; font-size:19px; font-weight:600; flex-shrink:0;}
-  .prof .info{text-align:left;}
-  .prof .name{font-size:17px; font-weight:600; margin:0;}
-  .prof .desig{font-size:14px; color:var(--muted); margin:0;}
+  /* ---------- Hero ---------- */
+  .hero{position:relative; overflow:hidden; padding:64px 0 56px; border-bottom:1px solid var(--line);
+    background:
+      radial-gradient(circle at 1px 1px, var(--line) 1px, transparent 0) 0 0/22px 22px,
+      var(--bg);}
+  .hero::after{content:""; position:absolute; inset:auto 0 0 0; height:80px;
+    background:linear-gradient(to bottom, transparent, var(--bg)); pointer-events:none;}
+  .hero .wrap{position:relative; z-index:1; display:grid; grid-template-columns:1.25fr 1fr; gap:40px; align-items:center;}
+  .course-tag{display:inline-flex; align-items:center; gap:8px; font-size:13px; letter-spacing:.06em; text-transform:uppercase;
+    color:var(--accent); background:var(--accent-soft); padding:5px 14px; border-radius:20px; margin-bottom:18px; font-weight:700;}
+  .course-tag .dot{width:7px; height:7px; border-radius:50%; background:var(--accent); animation:pulse 2s infinite;}
+  h1{font-size:clamp(32px,5vw,48px); font-weight:700; margin:0 0 14px; line-height:1.12; letter-spacing:-.01em;}
+  h1 .hl{background:linear-gradient(90deg,var(--search),var(--bounds),var(--heap)); -webkit-background-clip:text; background-clip:text; color:transparent;}
+  .lead{font-size:18px; color:var(--muted); margin:0 0 26px; max-width:520px;}
+  .cta-row{display:flex; gap:12px; flex-wrap:wrap;}
+  .btn{display:inline-flex; align-items:center; gap:8px; padding:11px 20px; border-radius:12px; font-weight:700; font-size:15px;
+    text-decoration:none; border:1.5px solid var(--line2); background:var(--card); transition:transform .12s, border-color .15s;}
+  .btn:hover{transform:translateY(-1px); border-color:var(--ink);}
+  .btn.primary{background:var(--ink); color:var(--bg); border-color:var(--ink);}
 
-  .section-label{font-size:14px; text-transform:uppercase; letter-spacing:.05em; color:var(--faint);
-    margin:44px 0 16px; text-align:center;}
+  .prof{display:flex; align-items:center; gap:14px; margin-top:30px;}
+  .avatar{width:46px; height:46px; border-radius:50%; background:var(--accent); color:#fff;
+    display:flex; align-items:center; justify-content:center; font-size:17px; font-weight:700; flex-shrink:0;}
+  .prof .name{font-size:16px; font-weight:700; margin:0; line-height:1.3;}
+  .prof .desig{font-size:14px; color:var(--muted); margin:0; line-height:1.4;}
 
-  .grid{display:grid; grid-template-columns:1fr; gap:16px;}
-  .viz-card{display:block; text-decoration:none; color:inherit;
-    background:var(--card); border:1px solid var(--line); border-radius:16px; padding:22px 24px;
-    transition:border-color .15s, transform .1s;}
-  .viz-card:hover{border-color:var(--accent-l); transform:translateY(-2px);}
-  .viz-card .top{display:flex; align-items:center; gap:14px; margin-bottom:10px;}
-  .viz-icon{width:44px; height:44px; border-radius:12px; background:#e3f4ee; color:var(--accent);
-    display:flex; align-items:center; justify-content:center; flex-shrink:0;}
-  .viz-icon svg{width:24px; height:24px;}
-  .viz-card h2{font-size:20px; font-weight:600; margin:0;}
-  .viz-card p{font-size:15px; color:var(--muted); margin:0 0 12px;}
-  .tags{display:flex; gap:8px; flex-wrap:wrap;}
-  .tag{font-size:12px; color:var(--purple); background:#eeedfe; padding:3px 10px; border-radius:8px;}
-  .go{display:inline-flex; align-items:center; gap:6px; font-size:14px; font-weight:600;
-    color:var(--accent); margin-top:14px;}
+  /* hero "code + array" panel */
+  .hero-panel{background:var(--card); border:1px solid var(--line); border-radius:18px; box-shadow:var(--shadow); padding:18px; font-family:var(--mono); font-size:13px;}
+  .hero-panel .bar{display:flex; gap:6px; margin-bottom:14px;}
+  .hero-panel .bar i{width:10px; height:10px; border-radius:50%; background:var(--line2);}
+  .hp-array{display:grid; grid-template-columns:repeat(8,1fr); gap:5px; margin-bottom:6px;}
+  .hp-array span{aspect-ratio:1; display:flex; align-items:center; justify-content:center; border-radius:8px;
+    border:1.5px solid var(--line2); font-weight:700; color:var(--muted); animation:cellScan 6s infinite; animation-delay:calc(var(--i) * .25s);}
+  .hp-idx{display:grid; grid-template-columns:repeat(8,1fr); gap:5px; color:var(--faint); font-size:11px; text-align:center; margin-bottom:14px;}
+  .hp-code{margin:0; line-height:1.75; color:var(--muted); white-space:pre; overflow:hidden;}
+  .hp-code .ln{display:block; padding:0 8px; border-radius:6px; animation:lineRun 6s infinite; animation-delay:calc(var(--l) * 1.2s);}
+  .hp-code .kw{color:var(--bounds); font-weight:700;}
+  .hp-code .fn{color:var(--search);}
+  .hp-code .cm{color:var(--faint);}
 
-  footer{text-align:center; margin-top:50px; font-size:13px; color:var(--faint);}
-  footer a{color:var(--accent); text-decoration:none;}
+  /* ---------- Sections ---------- */
+  section{padding:56px 0 8px;}
+  .eyebrow{font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:var(--faint); font-weight:700; margin:0 0 6px;}
+  h2.sec{font-size:28px; margin:0 0 8px; line-height:1.2;}
+  .sec-sub{color:var(--muted); margin:0 0 28px; max-width:640px; font-size:16px;}
+
+  /* How to use */
+  .steps{display:grid; grid-template-columns:repeat(4,1fr); gap:14px; counter-reset:step;}
+  .step{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:20px; position:relative;}
+  .step::before{counter-increment:step; content:counter(step); font-family:var(--mono); font-weight:700; font-size:13px;
+    width:28px; height:28px; border-radius:8px; display:flex; align-items:center; justify-content:center;
+    background:var(--bg2); color:var(--ink); margin-bottom:12px;}
+  .step h3{font-size:16px; margin:0 0 4px;}
+  .step p{font-size:14px; color:var(--muted); margin:0;}
+  .step .k{font-family:var(--mono); font-size:12px; background:var(--bg2); border:1px solid var(--line); padding:1px 6px; border-radius:5px; white-space:nowrap;}
+
+  /* ---------- Viz cards ---------- */
+  .grid{display:grid; grid-template-columns:repeat(2,1fr); gap:20px;}
+  .viz{--c:var(--accent); --cs:var(--accent-soft);
+    display:flex; flex-direction:column; text-decoration:none; color:inherit; background:var(--card);
+    border:1px solid var(--line); border-radius:20px; overflow:hidden; box-shadow:var(--shadow);
+    transition:transform .18s ease, border-color .18s, box-shadow .18s; position:relative;}
+  .viz:hover, .viz:focus-visible{transform:translateY(-4px); border-color:var(--c); box-shadow:0 14px 34px -12px color-mix(in srgb, var(--c) 45%, transparent); outline:none;}
+  .viz.search{--c:var(--search); --cs:var(--search-soft);}
+  .viz.bounds{--c:var(--bounds); --cs:var(--bounds-soft);}
+  .viz.sort  {--c:var(--sort);   --cs:var(--sort-soft);}
+  .viz.queue {--c:var(--queue);  --cs:var(--queue-soft);}
+  .viz.heap  {--c:var(--heap);   --cs:var(--heap-soft);}
+  .viz.wide{grid-column:1 / -1;}
+
+  .stage{height:170px; background:var(--cs); position:relative; display:flex; align-items:center; justify-content:center; overflow:hidden;
+    border-bottom:1px solid color-mix(in srgb, var(--c) 18%, transparent);}
+  .stage .num{position:absolute; top:12px; left:14px; font-family:var(--mono); font-size:12px; font-weight:700; color:var(--c); opacity:.8;}
+  .stage .kind{position:absolute; top:10px; right:12px; font-size:11px; text-transform:uppercase; letter-spacing:.06em; font-weight:700;
+    color:var(--c); background:var(--card); padding:3px 9px; border-radius:20px;}
+  .body{padding:20px 22px 22px; display:flex; flex-direction:column; flex:1;}
+  .body h3{font-size:21px; margin:0 0 6px; line-height:1.25;}
+  .body p{font-size:15px; color:var(--muted); margin:0 0 14px;}
+  .chips{display:flex; gap:7px; flex-wrap:wrap; margin-bottom:16px;}
+  .chip{font-size:12px; color:var(--c); background:var(--cs); padding:3px 10px; border-radius:8px; font-weight:700;}
+  .go{margin-top:auto; display:inline-flex; align-items:center; gap:8px; font-weight:700; color:var(--c); font-size:15px;}
+  .go .arr{transition:transform .18s;}
+  .viz:hover .go .arr{transform:translateX(4px);}
+
+  /* mini visual: binary search */
+  .bs{width:82%; max-width:330px; position:relative;}
+  .bs .row{display:grid; grid-template-columns:repeat(9,1fr); gap:4px; position:relative; z-index:1;}
+  .bs .row span{aspect-ratio:1; display:flex; align-items:center; justify-content:center; background:var(--card); border-radius:7px;
+    font-family:var(--mono); font-size:12px; font-weight:700; color:var(--muted); border:1.5px solid color-mix(in srgb, var(--search) 25%, transparent);}
+  .bs .row span.t{animation:found 6s infinite;}
+  .bs .win{position:absolute; top:-6px; bottom:-6px; border:2.5px solid var(--search); border-radius:10px; z-index:2;
+    animation:bsWin 6s infinite; pointer-events:none;}
+  .bs .mid{position:absolute; bottom:-26px; font-family:var(--mono); font-size:11px; font-weight:700; color:var(--search);
+    transform:translateX(-50%); animation:bsMid 6s infinite;}
+  .bs .q{position:absolute; top:-34px; left:0; font-family:var(--mono); font-size:12px; color:var(--search); font-weight:700;}
+
+  /* mini visual: bounds */
+  .bd{width:82%; max-width:330px; position:relative;}
+  .bd .row{display:grid; grid-template-columns:repeat(8,1fr); gap:4px;}
+  .bd .row span{aspect-ratio:1; display:flex; align-items:center; justify-content:center; background:var(--card); border-radius:7px;
+    font-family:var(--mono); font-size:12px; font-weight:700; color:var(--muted); border:1.5px solid color-mix(in srgb, var(--bounds) 25%, transparent);}
+  .bd .row span.dup{background:color-mix(in srgb, var(--bounds) 16%, var(--card)); color:var(--bounds); border-color:var(--bounds);}
+  .bd .ptr{position:absolute; top:calc(100% + 4px); font-family:var(--mono); font-size:11px; font-weight:700; color:var(--bounds);
+    display:flex; flex-direction:column; align-items:center; transform:translateX(-50%); line-height:1.1;}
+  .bd .ptr::before{content:"▲"; font-size:10px;}
+  .bd .ptr.lb{left:calc((100% / 8) * 2.5); animation:bob 2s infinite;}
+  .bd .ptr.ub{left:calc((100% / 8) * 5.5); animation:bob 2s infinite .5s;}
+  .bd .bracket{position:absolute; top:-14px; height:8px; border:2px solid var(--bounds); border-bottom:none; border-radius:6px 6px 0 0;
+    left:calc(100% / 8 * 2 + 2px); width:calc(100% / 8 * 3 - 6px);}
+  .bd .q{position:absolute; top:-38px; left:0; font-family:var(--mono); font-size:12px; color:var(--bounds); font-weight:700;}
+
+  /* mini visual: sorting bars */
+  .bars{display:flex; align-items:flex-end; gap:6px; height:110px;}
+  .bars i{width:20px; border-radius:5px 5px 2px 2px; background:var(--sort); opacity:.85;
+    height:var(--a); animation:sortBar 5s infinite ease-in-out; animation-delay:calc(var(--i) * .12s);}
+
+  /* mini visual: circular queue */
+  .cq{width:156px; height:156px;}
+  .cq .slot{fill:var(--card); stroke:color-mix(in srgb, var(--queue) 35%, transparent); stroke-width:2;}
+  .cq .rot{transform-origin:75px 75px; animation:cqRot 8s infinite steps(8, end);}
+  .cq .occ{fill:var(--queue); opacity:.85;}
+  .cq .lbl{font-family:var(--mono); font-size:9px; font-weight:700; fill:var(--queue);}
+  .cq .ctr{font-family:var(--mono); font-size:11px; font-weight:700; fill:var(--muted);}
+
+  /* mini visual: heap tree */
+  .hp{width:260px; height:150px;}
+  .hp line{stroke:color-mix(in srgb, var(--heap) 40%, transparent); stroke-width:2;}
+  .hp .n{fill:var(--card); stroke:var(--heap); stroke-width:2;}
+  .hp text{font-family:var(--mono); font-size:11px; font-weight:700; fill:var(--muted); text-anchor:middle; dominant-baseline:central;}
+  .hp .bub{animation:siftUp 4.5s infinite ease-in-out;}
+  .hp .bub circle{fill:var(--heap);}
+  .hp .bub text{fill:#fff;}
+
+  /* Suggested path */
+  .path{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:26px; padding:16px 18px; background:var(--card);
+    border:1px dashed var(--line2); border-radius:14px; font-size:14px; color:var(--muted);}
+  .path b{color:var(--ink);}
+  .path a{text-decoration:none; font-weight:700; padding:3px 10px; border-radius:8px;}
+  .path .sep{color:var(--faint);}
+
+  /* Tips */
+  .tips{display:grid; grid-template-columns:repeat(3,1fr); gap:14px;}
+  .tip{padding:18px 20px; border-left:3px solid var(--accent); background:var(--card); border-radius:0 14px 14px 0;}
+  .tip h3{margin:0 0 4px; font-size:16px;}
+  .tip p{margin:0; font-size:14px; color:var(--muted);}
+
+  footer{margin-top:64px; padding:28px 0 40px; border-top:1px solid var(--line); text-align:center; font-size:14px; color:var(--faint);}
+
+  /* ---------- Animations ---------- */
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+  @keyframes bob{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,-4px)}}
+  @keyframes cellScan{0%,8%{border-color:var(--line2);color:var(--muted)}12%,20%{border-color:var(--accent);color:var(--accent)}26%,100%{border-color:var(--line2);color:var(--muted)}}
+  @keyframes lineRun{0%,4%{background:transparent}6%,18%{background:var(--accent-soft)}20%,100%{background:transparent}}
+  /* window over 9 cells: [0..8] -> [5..8] -> [5..6] -> [6..6] */
+  @keyframes bsWin{
+    0%,18%  {left:-4px; width:calc(100% + 8px)}
+    28%,44% {left:calc(100% / 9 * 5 - 4px); width:calc(100% / 9 * 4 + 6px)}
+    54%,68% {left:calc(100% / 9 * 5 - 4px); width:calc(100% / 9 * 2 + 4px)}
+    78%,100%{left:calc(100% / 9 * 6 - 4px); width:calc(100% / 9 * 1 + 4px)}
+  }
+  @keyframes bsMid{
+    0%,18%  {left:calc(100% / 9 * 4.5)}
+    28%,44% {left:calc(100% / 9 * 6.5)}
+    54%,68% {left:calc(100% / 9 * 5.5)}
+    78%,100%{left:calc(100% / 9 * 6.5)}
+  }
+  @keyframes found{0%,78%{background:var(--card);color:var(--muted)}84%,100%{background:var(--search);color:#fff}}
+  @keyframes sortBar{0%,15%{height:var(--a)}45%,80%{height:var(--b)}100%{height:var(--a)}}
+  @keyframes cqRot{to{transform:rotate(360deg)}}
+  @keyframes siftUp{
+    0%,12%  {transform:translate(0,0)}
+    38%,50% {transform:translate(-32px,-45px)}
+    76%,100%{transform:translate(-96px,-90px)}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none !important; transition:none !important;}
+  }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width:880px){
+    .hero .wrap{grid-template-columns:1fr;}
+    .hero-panel{max-width:460px;}
+    .steps{grid-template-columns:repeat(2,1fr);}
+    .tips{grid-template-columns:1fr;}
+  }
+  @media (max-width:640px){
+    .hero{padding:44px 0 40px;}
+    .grid{grid-template-columns:1fr;}
+    .steps{grid-template-columns:1fr;}
+    .wrap{padding:0 16px;}
+  }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <span class="course-tag">CSE2101 &middot; Data Structures</span>
-    <h1>Data Structures Visualizations</h1>
-    <p class="course-sub">Interactive simulations to see the algorithms work, step by step.</p>
 
-    <div class="prof">
-      <div class="avatar">AA</div>
-      <div class="info">
-        <p class="name">Md. Ahasanul Alam</p>
-        <p class="desig">Lecturer, Department of Computer Science and Engineering</p>
+<!-- ================= HERO ================= -->
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <span class="course-tag"><span class="dot"></span>CSE2101 &middot; Data Structures</span>
+      <h1>Watch algorithms <span class="hl">think</span>, one step at a time.</h1>
+      <p class="lead">Interactive simulations for the data structures and algorithms in CSE2101.
+        Step through the code, watch the memory change, and build an intuition for <em>why</em> each algorithm works.</p>
+      <div class="cta-row">
+        <a class="btn primary" href="#visualizations">Explore visualizations &darr;</a>
+        <a class="btn" href="#how">How to use</a>
+      </div>
+      <div class="prof">
+        <div class="avatar">AA</div>
+        <div>
+          <p class="name">Md. Ahasanul Alam</p>
+          <p class="desig">Lecturer, Department of Computer Science and Engineering</p>
+        </div>
       </div>
     </div>
-  </header>
 
-  <p class="section-label">Visualizations</p>
-
-  <div class="grid">
-    <a class="viz-card" href="binary_search_suite.html">
-      <div class="top">
-        <div class="viz-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
-        </div>
-        <h2>Binary Search Visualization </h2>
+    <div class="hero-panel" aria-hidden="true">
+      <div class="bar"><i></i><i></i><i></i></div>
+      <div class="hp-array">
+        <span style="--i:0">2</span><span style="--i:1">5</span><span style="--i:2">8</span><span style="--i:3">12</span>
+        <span style="--i:4">16</span><span style="--i:5">23</span><span style="--i:6">38</span><span style="--i:7">56</span>
       </div>
-      <span class="go">Open &rarr;</span>
-    </a>
+      <div class="hp-idx"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span></div>
+<pre class="hp-code"><span class="ln" style="--l:0"><span class="kw">while</span> (lo &lt;= hi) {</span><span class="ln" style="--l:1">  <span class="kw">int</span> mid = lo + (hi - lo) / 2;</span><span class="ln" style="--l:2">  <span class="kw">if</span> (a[mid] == x) <span class="kw">return</span> mid;</span><span class="ln" style="--l:3">  <span class="kw">else if</span> (a[mid] &lt; x) lo = mid + 1;</span><span class="ln" style="--l:4">  <span class="kw">else</span> hi = mid - 1;</span><span class="ln" style="--l:5">}  <span class="cm">// O(log n)</span></span></pre>
+    </div>
   </div>
+</header>
 
-  <div class="grid">
-    <a class="viz-card" href="binary_search_lower-upper-bounds.html">
-      <div class="top">
-        <div class="viz-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
-        </div>
-        <h2>Binary Search (Lower and Upper Bound) </h2>
+<main class="wrap">
+
+  <!-- ================= HOW TO USE ================= -->
+  <section id="how">
+    <p class="eyebrow">Getting started</p>
+    <h2 class="sec">How to use these simulations</h2>
+    <p class="sec-sub">Every page runs right in your browser, so there's nothing to install. They work best on a laptop or tablet.
+      Here's how to learn the most from them.</p>
+    <div class="steps">
+      <div class="step">
+        <h3>Pick a topic</h3>
+        <p>Choose a visualization below that matches what was covered in class, or follow the suggested order.</p>
       </div>
-      <span class="go">Open &rarr;</span>
-    </a>
-  </div>
-
-  <div class="grid">
-    <a class="viz-card" href="sorting.html">
-      <div class="top">
-        <div class="viz-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
-        </div>
-        <h2>Sorting Visualization </h2>
+      <div class="step">
+        <h3>Predict first</h3>
+        <p>Before you press <span class="k">Next ▶</span>, guess what the algorithm will do. Then check yourself.</p>
       </div>
-      <span class="go">Open &rarr;</span>
-    </a>
-  </div>
-
-  <div class="grid">
-    <a class="viz-card" href="circular_queue.html">
-      <div class="top">
-        <div class="viz-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><polyline points="21 3 21 9 15 9"/></svg>
-        </div>
-        <h2>Circular Queue Visualization </h2>
+      <div class="step">
+        <h3>Step or auto-play</h3>
+        <p>Go one step at a time to see each comparison, or press <span class="k">▶ Auto</span> to watch the whole run.</p>
       </div>
-      <span class="go">Open &rarr;</span>
-    </a>
-  </div>
-
-  <div class="grid">
-    <a class="viz-card" href="heap_simulator.html">
-      <div class="top">
-        <div class="viz-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><line x1="10.6" y1="7" x2="7.4" y2="16"/><line x1="13.4" y1="7" x2="16.6" y2="16"/></svg>
-        </div>
-        <h2>Heap Visualization (Insert and Delete) </h2>
+      <div class="step">
+        <h3>Change the input</h3>
+        <p>Use <span class="k">reset</span> or random inputs to try edge cases: empty, full, duplicates, already sorted.</p>
       </div>
-      <span class="go">Open &rarr;</span>
-    </a>
-  </div>
+    </div>
+  </section>
 
-  <footer>
-    Built for teaching CSE2101. More visualizations coming as the course progresses.
-  </footer>
-</div>
+  <!-- ================= VISUALIZATIONS ================= -->
+  <section id="visualizations">
+    <p class="eyebrow">Visualizations</p>
+    <h2 class="sec">Choose a simulation</h2>
+    <p class="sec-sub">Each card shows a live preview of its topic. Click a card to open the full interactive version.</p>
+
+    <div class="grid">
+
+      <!-- Binary Search -->
+      <a class="viz search" href="binary_search_suite.html">
+        <div class="stage" aria-hidden="true">
+          <span class="num">01</span><span class="kind">Searching</span>
+          <div class="bs">
+            <div class="q">find 38</div>
+            <div class="row">
+              <span>2</span><span>5</span><span>8</span><span>12</span><span>16</span><span>23</span><span class="t">38</span><span>56</span><span>72</span>
+            </div>
+            <div class="win"></div>
+            <div class="mid">mid</div>
+          </div>
+        </div>
+        <div class="body">
+          <h3>Binary Search</h3>
+          <p>Halve the search space at every step. You'll see three uses: searching a sorted array, finding a root of an equation, and computing an n-th root.</p>
+          <div class="chips"><span class="chip">sorted array</span><span class="chip">root finding</span><span class="chip">O(log n)</span></div>
+          <span class="go">Open simulation <span class="arr">&rarr;</span></span>
+        </div>
+      </a>
+
+      <!-- Lower / Upper bound -->
+      <a class="viz bounds" href="binary_search_lower-upper-bounds.html">
+        <div class="stage" aria-hidden="true">
+          <span class="num">02</span><span class="kind">Searching</span>
+          <div class="bd">
+            <div class="q">x = 7</div>
+            <div class="bracket"></div>
+            <div class="row">
+              <span>1</span><span>4</span><span class="dup">7</span><span class="dup">7</span><span class="dup">7</span><span>9</span><span>11</span><span>15</span>
+            </div>
+            <span class="ptr lb">lower</span>
+            <span class="ptr ub">upper</span>
+          </div>
+        </div>
+        <div class="body">
+          <h3>Lower &amp; Upper Bound</h3>
+          <p>Find the <em>first</em> position where x could go and the first position <em>past</em> it. Both run side by side, and the page links them to C++ STL's <code>lower_bound</code> and <code>upper_bound</code>.</p>
+          <div class="chips"><span class="chip">duplicates</span><span class="chip">side-by-side</span><span class="chip">C++ STL</span></div>
+          <span class="go">Open simulation <span class="arr">&rarr;</span></span>
+        </div>
+      </a>
+
+      <!-- Sorting -->
+      <a class="viz sort" href="sorting.html">
+        <div class="stage" aria-hidden="true">
+          <span class="num">03</span><span class="kind">Sorting</span>
+          <div class="bars">
+            <i style="--i:0;--a:70%;--b:15%"></i><i style="--i:1;--a:30%;--b:25%"></i><i style="--i:2;--a:90%;--b:35%"></i>
+            <i style="--i:3;--a:15%;--b:45%"></i><i style="--i:4;--a:55%;--b:55%"></i><i style="--i:5;--a:25%;--b:65%"></i>
+            <i style="--i:6;--a:80%;--b:75%"></i><i style="--i:7;--a:45%;--b:85%"></i><i style="--i:8;--a:35%;--b:95%"></i>
+          </div>
+        </div>
+        <div class="body">
+          <h3>Sorting Algorithms</h3>
+          <p>A complete interactive guide. Animate each algorithm, compare their complexity, see correctness proofs, and learn why comparison sorts can't beat Ω(n log n).</p>
+          <div class="chips"><span class="chip">bubble · insertion · selection</span><span class="chip">merge · quick · heap</span><span class="chip">counting · radix · bucket</span></div>
+          <span class="go">Open simulation <span class="arr">&rarr;</span></span>
+        </div>
+      </a>
+
+      <!-- Circular Queue -->
+      <a class="viz queue" href="circular_queue.html">
+        <div class="stage" aria-hidden="true">
+          <span class="num">04</span><span class="kind">Linear structure</span>
+          <svg class="cq" viewBox="0 0 150 150">
+            <!-- 8 slots around a ring, r=52 -->
+            <g>
+              <circle class="slot" cx="75"  cy="23"  r="13"/>
+              <circle class="slot" cx="111.8" cy="38.2" r="13"/>
+              <circle class="slot" cx="127" cy="75"  r="13"/>
+              <circle class="slot" cx="111.8" cy="111.8" r="13"/>
+              <circle class="slot" cx="75"  cy="127" r="13"/>
+              <circle class="slot" cx="38.2" cy="111.8" r="13"/>
+              <circle class="slot" cx="23"  cy="75"  r="13"/>
+              <circle class="slot" cx="38.2" cy="38.2" r="13"/>
+            </g>
+            <g class="rot">
+              <circle class="occ" cx="75"  cy="23"  r="9"/>
+              <circle class="occ" cx="111.8" cy="38.2" r="9"/>
+              <circle class="occ" cx="127" cy="75"  r="9"/>
+            </g>
+            <text class="ctr" x="75" y="79" text-anchor="middle">% n</text>
+          </svg>
+        </div>
+        <div class="body">
+          <h3>Circular Queue</h3>
+          <p>Enqueue and dequeue on a fixed-size array that wraps around. See the logical ring and the physical array side by side, with the C++ code lines lighting up as they run.</p>
+          <div class="chips"><span class="chip">enqueue / dequeue</span><span class="chip">wrap-around</span><span class="chip">ring vs. array</span></div>
+          <span class="go">Open simulation <span class="arr">&rarr;</span></span>
+        </div>
+      </a>
+
+      <!-- Heap -->
+      <a class="viz heap wide" href="heap_simulator.html">
+        <div class="stage" aria-hidden="true">
+          <span class="num">05</span><span class="kind">Tree structure</span>
+          <svg class="hp" viewBox="0 0 260 150">
+            <line x1="130" y1="25" x2="66"  y2="70"/><line x1="130" y1="25" x2="194" y2="70"/>
+            <line x1="66"  y1="70" x2="34"  y2="115"/><line x1="66" y1="70" x2="98" y2="115"/>
+            <line x1="194" y1="70" x2="162" y2="115"/><line x1="194" y1="70" x2="226" y2="115"/>
+            <circle class="n" cx="130" cy="25" r="15"/><text x="130" y="25">90</text>
+            <circle class="n" cx="66"  cy="70" r="15"/><text x="66"  y="70">40</text>
+            <circle class="n" cx="194" cy="70" r="15"/><text x="194" y="70">75</text>
+            <circle class="n" cx="34"  cy="115" r="15"/><text x="34"  y="115">12</text>
+            <circle class="n" cx="98"  cy="115" r="15"/><text x="98"  y="115">35</text>
+            <circle class="n" cx="162" cy="115" r="15"/><text x="162" y="115">60</text>
+            <circle class="n" cx="226" cy="115" r="15" style="stroke-dasharray:4 3"/>
+            <!-- newly inserted key sifting up from the new leaf (226,115) on the right path -->
+            <g class="bub">
+              <circle cx="226" cy="115" r="15"/>
+              <text x="226" y="115">95</text>
+            </g>
+          </svg>
+        </div>
+        <div class="body">
+          <h3>Heap: Insert &amp; Delete</h3>
+          <p>Build a max-heap or min-heap and watch new keys sift up and the root sift down after removal. The tree and its array form stay in sync, and the order of removed roots shows how heapsort works.</p>
+          <div class="chips"><span class="chip">max-heap / min-heap</span><span class="chip">sift up / sift down</span><span class="chip">tree ⇄ array</span></div>
+          <span class="go">Open simulation <span class="arr">&rarr;</span></span>
+        </div>
+      </a>
+
+    </div>
+
+    <div class="path">
+      <b>Suggested order:</b>
+      <a href="binary_search_suite.html" style="color:var(--search);background:var(--search-soft)">Binary Search</a><span class="sep">→</span>
+      <a href="binary_search_lower-upper-bounds.html" style="color:var(--bounds);background:var(--bounds-soft)">Bounds</a><span class="sep">→</span>
+      <a href="sorting.html" style="color:var(--sort);background:var(--sort-soft)">Sorting</a><span class="sep">→</span>
+      <a href="circular_queue.html" style="color:var(--queue);background:var(--queue-soft)">Circular Queue</a><span class="sep">→</span>
+      <a href="heap_simulator.html" style="color:var(--heap);background:var(--heap-soft)">Heap</a>
+    </div>
+  </section>
+
+  <!-- ================= TIPS ================= -->
+  <section>
+    <p class="eyebrow">Study tips</p>
+    <h2 class="sec">Get more out of each session</h2>
+    <div class="tips">
+      <div class="tip">
+        <h3>Trace on paper alongside</h3>
+        <p>Write down the variables (<code>lo</code>, <code>hi</code>, <code>front</code>, <code>rear</code>…) at each step and compare them with the screen.</p>
+      </div>
+      <div class="tip" style="border-color:var(--bounds)">
+        <h3>Hunt for edge cases</h3>
+        <p>Most bugs hide at the boundaries. Try one element, all duplicates, a full queue, or a target that isn't there.</p>
+      </div>
+      <div class="tip" style="border-color:var(--heap)">
+        <h3>Then write the code</h3>
+        <p>Once a simulation makes sense, close it and implement the algorithm yourself in C++. Use the simulation to debug.</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    Built for teaching CSE2101 · Department of Computer Science and Engineering.<br>
+    More visualizations will be added as the course progresses.
+  </div>
+</footer>
+
 </body>
 </html>
