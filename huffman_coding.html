@@ -32,16 +32,22 @@ h2{font-size:1.25rem;margin:0 0 12px}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--card)}
 .seg button{border:0;background:transparent;padding:8px 18px;border-radius:999px;font:inherit;font-weight:700;color:var(--muted);cursor:pointer}
 .seg button[aria-pressed="true"]{background:var(--topic);color:var(--on-color)}
-.group{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-#inp{width:min(440px,100%);padding:10px 12px;border:1.5px solid var(--line2);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-family:var(--mono);font-size:1rem}
+.group{display:flex;gap:8px;align-items:center;flex-wrap:nowrap;min-width:0;flex:0 1 auto}
+#inp{width:440px;min-width:0;flex:1 1 auto;padding:10px 12px;border:1.5px solid var(--line2);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-family:var(--mono);font-size:1rem}
 #inp:focus{outline:none;border-color:var(--topic)}
-.btn{border:1.5px solid var(--line2);background:var(--card);color:var(--ink);padding:9px 14px;border-radius:10px;font:inherit;font-weight:700;cursor:pointer}
+.btn{white-space:nowrap;border:1.5px solid var(--line2);background:var(--card);color:var(--ink);padding:9px 14px;border-radius:10px;font:inherit;font-weight:700;cursor:pointer}
 .btn:hover:not(:disabled){border-color:var(--topic);color:var(--topic)}
 .btn.primary,.btn.primary:hover:not(:disabled){background:var(--topic);color:var(--on-color);border-color:var(--topic)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .btn.small{padding:6px 11px;font-size:.92rem}
 :focus-visible{outline:3px solid var(--topic);outline-offset:2px}
 .err{color:var(--cur);font-weight:700;width:100%;margin:0}
+.opts{display:flex;gap:6px 18px;flex-wrap:wrap;align-items:center;width:100%;font-size:1rem}
+.opts[hidden]{display:none}
+.opts label{display:inline-flex;align-items:center;gap:7px;cursor:pointer;user-select:none}
+.opts input{width:18px;height:18px;margin:0;accent-color:var(--topic);cursor:pointer}
+.note{width:100%;margin:0;color:var(--muted);font-size:.98rem}
+.note code{font-family:var(--mono);color:var(--ink);background:var(--topic-soft);padding:1px 6px;border-radius:5px;word-break:break-all}
 .samples{display:flex;gap:6px;flex-wrap:wrap;align-items:center;color:var(--muted);font-size:.95rem}
 
 /* layout */
@@ -174,6 +180,11 @@ ol.log li:hover{color:var(--ink)}
       <button class="btn small" data-mode="freq" data-v="a:45 b:13 c:12 d:16 e:9 f:5">CLRS a–f</button>
       <button class="btn small" data-mode="freq" data-v="a:1 b:1 c:2 d:3 e:5 f:8">Fibonacci</button>
     </div>
+    <div class="opts" id="opts">
+      <label><input type="checkbox" id="oPunct"> Ignore spaces &amp; punctuation</label>
+      <label><input type="checkbox" id="oCase"> Ignore case (treat <b>a</b> and <b>A</b> as the same)</label>
+    </div>
+    <p class="note" id="note" hidden></p>
     <p class="err" id="err" hidden></p>
   </div>
 
@@ -295,14 +306,23 @@ ol.log li:hover{color:var(--ink)}
   function parse(){
     const raw = $('inp').value;
     const err = m => { $('err').textContent = m; $('err').hidden = false; return null; };
-    $('err').hidden = true;
+    $('err').hidden = true; $('note').hidden = true;
     if (mode === 'text') {
       if (!raw.length) return err('Type some text to encode.');
       if (raw.length > MAX_TEXT) return err(`Please keep the text to ${MAX_TEXT} characters or fewer.`);
+      let txt = raw;
+      const changes = [];
+      if ($('oPunct').checked) { txt = txt.replace(/[^\p{L}\p{M}\p{N}]/gu, ''); changes.push('spaces and punctuation removed'); }
+      if ($('oCase').checked) { txt = txt.toUpperCase(); changes.push('converted to upper case'); }
+      if (!txt.length) return err('Nothing is left to encode after removing spaces and punctuation. Type some letters or digits.');
+      if (txt !== raw) {
+        $('note').innerHTML = `Encoding <code>${esc(txt)}</code> (${changes.join(', ')}).`;
+        $('note').hidden = false;
+      }
       const m = new Map();
-      for (const c of raw) m.set(c, (m.get(c) || 0) + 1);
+      for (const c of txt) m.set(c, (m.get(c) || 0) + 1);
       if (m.size > MAX_SYMBOLS) return err(`That text has ${m.size} different symbols. Please use at most ${MAX_SYMBOLS} so the tree stays readable.`);
-      return { text: raw, list: [...m].map(([s, f]) => ({ s, f })) };
+      return { text: txt, list: [...m].map(([s, f]) => ({ s, f })) };
     }
     const toks = raw.split(/[\s,;]+/).filter(Boolean);
     if (!toks.length) return err('Enter frequencies like  a:45 b:13 c:12');
@@ -649,11 +669,13 @@ ol.log li:hover{color:var(--ink)}
     $('mFreq').setAttribute('aria-pressed', m === 'freq');
     $('inp').setAttribute('aria-label', m === 'text' ? 'Input text' : 'Symbol frequencies');
     $('inp').placeholder = m === 'text' ? 'Type a message' : 'a:45 b:13 c:12';
+    $('opts').hidden = m !== 'text';
     if (value !== undefined) $('inp').value = value;
   }
   $('mText').onclick = () => { if (mode !== 'text') setMode('text', 'ABRACADABRA'); };
   $('mFreq').onclick = () => { if (mode !== 'freq') setMode('freq', 'a:45 b:13 c:12 d:16 e:9 f:5'); };
   $('bBuild').onclick = build;
+  $('oPunct').onchange = $('oCase').onchange = build;
   $('inp').addEventListener('keydown', e => { if (e.key === 'Enter') build(); });
   document.querySelectorAll('.samples button').forEach(b => b.onclick = () => { setMode(b.dataset.mode, b.dataset.v); build(); });
 
