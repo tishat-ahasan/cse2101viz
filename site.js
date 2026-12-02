@@ -11,7 +11,8 @@
     { id: 'bounds', n: '02', title: 'Lower & Upper Bound',  href: 'binary_search_lower-upper-bounds.html' },
     { id: 'sort',   n: '03', title: 'Sorting Algorithms',   href: 'sorting.html' },
     { id: 'queue',  n: '04', title: 'Circular Queue',       href: 'circular_queue.html' },
-    { id: 'heap',   n: '05', title: 'Heap: Insert & Delete', href: 'heap_simulator.html' }
+    { id: 'heap',   n: '05', title: 'Heap: Insert & Delete', href: 'heap_simulator.html' },
+    { id: 'huff',   n: '06', title: 'Huffman Coding',       href: 'huffman_coding.html' }
   ];
 
   var root = document.documentElement;

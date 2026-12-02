@@ -15,6 +15,7 @@ Each page lets you step through an algorithm one operation at a time and see the
 | 03 | [Sorting Algorithms](https://tishat-ahasan.github.io/cse2101viz/sorting.html) | Insertion, selection, bubble, merge, quick, counting, radix, and bucket sort. Includes complexity, correctness proofs, and the Ω(n log n) lower bound. |
 | 04 | [Circular Queue](https://tishat-ahasan.github.io/cse2101viz/circular_queue.html) | Enqueue and dequeue on a fixed-size array that wraps around, shown as a ring and as an array, with the matching C++ code highlighted. |
 | 05 | [Heap: Insert & Delete](https://tishat-ahasan.github.io/cse2101viz/heap_simulator.html) | Max-heap and min-heap insertion (sift up) and root removal (sift down), with the tree and array kept in sync. |
+| 06 | [Huffman Coding](https://tishat-ahasan.github.io/cse2101viz/huffman_coding.html) | Building an optimal prefix-free code by repeatedly merging the two least frequent symbols, then reading off the codes, encoding a message, and decoding it bit by bit. |
 
 ## How to use
 
@@ -46,6 +47,7 @@ binary_search_lower-upper-bounds.html   02 Lower & Upper Bound
 sorting.html                            03 Sorting Algorithms
 circular_queue.html                     04 Circular Queue
 heap_simulator.html                     05 Heap: Insert & Delete
+huffman_coding.html                     06 Huffman Coding
 ```
 
 Each visualization is a single self-contained HTML file that also loads `site.css` and `site.js`.

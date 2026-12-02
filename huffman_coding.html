@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Huffman Coding — Step by Step</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect width=%27100%27 height=%27100%27 rx=%2718%27 fill=%27%230f6e56%27/%3E%3Crect x=%2718%27 y=%2740%27 width=%2764%27 height=%2720%27 rx=%274%27 fill=%27%23afa9ec%27 opacity=%270.5%27/%3E%3Crect x=%2750%27 y=%2740%27 width=%2732%27 height=%2720%27 rx=%274%27 fill=%27%23e24b4a%27 opacity=%270.35%27/%3E%3Cline x1=%2750%27 y1=%2730%27 x2=%2750%27 y2=%2770%27 stroke=%27%231d9e75%27 stroke-width=%276%27/%3E%3Ccircle cx=%2750%27 cy=%2750%27 r=%277%27 fill=%27%231d9e75%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<script src="site.js"></script>
+<style>
+:root{
+  --x:#2370D6;   --x-bg:#DCEBFF;    /* the two nodes being extracted */
+  --z:#6B4FD8;   --z-bg:#E8E2FF;    /* the newly merged node */
+  --cur:#C93C3C; --cur-bg:#FDDCDC;  /* decoder's current position */
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --x:#6FAEFF; --x-bg:#1C3A66; --z:#A994FF; --z-bg:#352A6B; --cur:#FF7D7D; --cur-bg:#5C2323;
+} }
+:root[data-theme="dark"]{
+  --x:#6FAEFF; --x-bg:#1C3A66; --z:#A994FF; --z-bg:#352A6B; --cur:#FF7D7D; --cur-bg:#5C2323;
+}
+*,*::before,*::after{box-sizing:border-box}
+.wrap{max-width:1440px;margin:0 auto;padding:0 20px}
+h2{font-size:1.25rem;margin:0 0 12px}
+.muted{color:var(--muted)}
+
+/* toolbar */
+.toolbar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-bottom:18px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--card)}
+.seg button{border:0;background:transparent;padding:8px 18px;border-radius:999px;font:inherit;font-weight:700;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--topic);color:var(--on-color)}
+.group{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#inp{width:min(440px,100%);padding:10px 12px;border:1.5px solid var(--line2);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-family:var(--mono);font-size:1rem}
+#inp:focus{outline:none;border-color:var(--topic)}
+.btn{border:1.5px solid var(--line2);background:var(--card);color:var(--ink);padding:9px 14px;border-radius:10px;font:inherit;font-weight:700;cursor:pointer}
+.btn:hover:not(:disabled){border-color:var(--topic);color:var(--topic)}
+.btn.primary,.btn.primary:hover:not(:disabled){background:var(--topic);color:var(--on-color);border-color:var(--topic)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.small{padding:6px 11px;font-size:.92rem}
+:focus-visible{outline:3px solid var(--topic);outline-offset:2px}
+.err{color:var(--cur);font-weight:700;width:100%;margin:0}
+.samples{display:flex;gap:6px;flex-wrap:wrap;align-items:center;color:var(--muted);font-size:.95rem}
+
+/* layout */
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;align-items:start}
+@media (max-width:1000px){.stage{grid-template-columns:minmax(0,1fr)}}
+.left,.side{display:flex;flex-direction:column;gap:18px;min-width:0}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;box-shadow:var(--shadow)}
+.panel-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+
+/* message + player */
+.msg{font-size:1.45rem;line-height:1.45;min-height:4.35em;margin:0;font-weight:700}
+@media (max-width:700px){.msg{font-size:1.1rem;min-height:5.8em}}
+.player{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.stepcount{color:var(--muted);font-variant-numeric:tabular-nums;margin-left:auto;font-weight:700}
+.speed{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:.95rem}
+.speed input{width:110px;accent-color:var(--topic)}
+.phase{display:inline-block;font-size:.8rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--topic);background:var(--topic-soft);padding:3px 10px;border-radius:20px;margin-bottom:8px}
+
+/* tree */
+.treebox{overflow-x:auto}
+svg#tree{display:block;width:100%;min-width:560px;height:auto}
+.edge{stroke:var(--line2);stroke-width:3.5}
+.edge.path{stroke:var(--topic);stroke-width:6}
+.elab circle{fill:var(--card);stroke:var(--line2);stroke-width:2}
+.elab text{fill:var(--muted);font-family:var(--mono);font-weight:700;font-size:var(--elab-font,16px);text-anchor:middle;dominant-baseline:central}
+.elab.path circle{fill:var(--topic);stroke:var(--topic)}
+.elab.path text{fill:var(--on-color)}
+.hn circle{fill:var(--card);stroke:var(--ink);stroke-width:3;transition:fill .2s,stroke .2s}
+.hn.leaf circle{fill:var(--topic-soft);stroke:var(--topic)}
+.hn text{text-anchor:middle;dominant-baseline:central;fill:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
+.hn .ch{font-size:var(--ch-font,26px)}
+.hn .fq{font-size:var(--fq-font,16px);fill:var(--muted)}
+.hn.internal .fq{font-size:var(--ch-font,26px);fill:var(--ink)}
+.hn.x circle{fill:var(--x-bg);stroke:var(--x);stroke-width:5}
+.hn.z circle{fill:var(--z-bg);stroke:var(--z);stroke-width:5}
+.hn.path circle{stroke:var(--topic);stroke-width:6}
+.hn.cur circle{fill:var(--cur-bg);stroke:var(--cur);stroke-width:6}
+.hn.enter{animation:pop .35s ease}
+@keyframes pop{from{opacity:0}to{opacity:1}}
+.legend{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:1.05rem;color:var(--muted);margin-top:6px}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.sw{width:20px;height:20px;border-radius:50%;border:3px solid;display:inline-block}
+.sw.leaf{background:var(--topic-soft);border-color:var(--topic)}
+.sw.int{background:var(--card);border-color:var(--ink)}
+.sw.x{background:var(--x-bg);border-color:var(--x)}
+.sw.z{background:var(--z-bg);border-color:var(--z)}
+.sw.path{background:var(--card);border-color:var(--topic);border-width:4px}
+.sw.cur{background:var(--cur-bg);border-color:var(--cur)}
+
+/* priority queue */
+.pq{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;min-height:64px}
+.pq .item{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:62px;padding:6px 10px;border:3px solid var(--line2);border-radius:12px;background:var(--card)}
+.pq .item .f{font-size:1.5rem;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.pq .item .s{font-family:var(--mono);font-size:.9rem;color:var(--muted);max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pq .item.leaf{background:var(--topic-soft);border-color:var(--topic)}
+.pq .item.x{background:var(--x-bg);border-color:var(--x)}
+.pq .item.z{background:var(--z-bg);border-color:var(--z)}
+.pq .arrow{align-self:center;color:var(--faint);font-weight:700}
+.note{color:var(--muted);font-size:.95rem;margin:10px 0 0}
+
+/* code table */
+table.codes{width:100%;border-collapse:collapse;font-size:1.15rem}
+table.codes th{text-align:left;font-size:.85rem;text-transform:uppercase;letter-spacing:.05em;color:var(--faint);padding:6px 10px;border-bottom:2px solid var(--line)}
+table.codes td{padding:7px 10px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+table.codes td.sym{font-family:var(--mono);font-weight:700;font-size:1.3rem}
+table.codes td.code{font-family:var(--mono);font-weight:700;font-size:1.3rem;color:var(--topic);letter-spacing:.08em}
+table.codes tr.new td{background:var(--topic-soft)}
+table.codes tr.total td{font-weight:700;border-bottom:0;border-top:2px solid var(--line)}
+table.codes .num{text-align:right}
+.tablebox{overflow-x:auto}
+
+/* pseudocode, log, stats */
+.code{font-family:var(--mono);font-size:1rem;margin:0;padding:0;list-style:none;counter-reset:ln}
+.code li{counter-increment:ln;padding:4px 8px 4px 32px;border-radius:6px;position:relative;white-space:pre-wrap}
+.code li::before{content:counter(ln);position:absolute;left:8px;color:var(--muted)}
+.code li.on{background:var(--topic-soft);color:var(--ink);font-weight:700}
+ol.log{margin:0;padding-left:1.5em;max-height:300px;overflow:auto;font-size:1rem;position:relative;overflow-anchor:none}
+ol.log li{padding:3px 4px;border-radius:6px;cursor:pointer;color:var(--muted)}
+ol.log li.on{color:var(--ink);background:var(--bg);font-weight:700}
+ol.log li:hover{color:var(--ink)}
+.stats{display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:1.05rem;margin:0}
+.stats dt{color:var(--muted)}
+.stats dd{margin:0;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.stats .hl{color:var(--topic)}
+.saving{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--topic-soft);color:var(--ink);font-weight:700;font-size:1.05rem}
+
+/* encoded text */
+.enc{display:flex;flex-wrap:wrap;gap:4px}
+.enc .blk{display:flex;flex-direction:column;align-items:center;border:2px solid var(--line);border-radius:8px;padding:3px 7px;min-width:34px}
+.enc .blk:nth-child(even){background:var(--bg2)}
+.enc .blk .c{font-family:var(--mono);font-weight:700;font-size:1.15rem}
+.enc .blk .b{font-family:var(--mono);font-weight:700;font-size:1rem;color:var(--topic);letter-spacing:.06em}
+.bits{font-family:var(--mono);font-size:1.05rem;word-break:break-all;line-height:1.7;margin:12px 0 0;color:var(--ink2)}
+
+/* decoder */
+.dec-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+#dbits{flex:1;min-width:220px;padding:9px 12px;border:1.5px solid var(--line2);border-radius:10px;background:var(--card);color:var(--ink);font-family:var(--mono);font-size:1rem}
+.dstream{font-family:var(--mono);font-size:1.4rem;font-weight:700;word-break:break-all;line-height:1.6;letter-spacing:.06em;margin:0 0 10px;min-height:1.6em}
+.dstream .u{color:var(--faint)}
+.dstream .now{background:var(--cur);color:#fff;border-radius:4px;padding:0 2px}
+.dmsg{font-size:1.15rem;font-weight:700;min-height:3em;margin:0 0 8px}
+.dout{font-family:var(--mono);font-size:1.6rem;font-weight:700;min-height:1.6em;padding:8px 12px;border-radius:10px;background:var(--bg2);word-break:break-all}
+.dout .last{color:var(--topic)}
+
+@media (prefers-reduced-motion: reduce){ .hn.enter{animation:none} .hn circle{transition:none} }
+</style>
+</head>
+<body data-topic="huff">
+<div class="wrap">
+  <div class="page-head">
+    <p class="ph-eyebrow"><span class="ph-num">06</span> Greedy algorithm</p>
+    <h1>Huffman Coding</h1>
+    <p class="ph-lead">Build an optimal prefix-free code by repeatedly merging the two least frequent symbols.
+      Frequent symbols end up near the root with short codes, rare ones deeper with longer codes.
+      Watch the priority queue, the tree, and the code table build together, then encode and decode a message.</p>
+  </div>
+
+  <div class="toolbar">
+    <div class="seg" role="group" aria-label="Input type">
+      <button id="mText" aria-pressed="true">Text</button>
+      <button id="mFreq" aria-pressed="false">Frequencies</button>
+    </div>
+    <div class="group">
+      <input id="inp" type="text" value="ABRACADABRA" aria-label="Input text" spellcheck="false" autocomplete="off">
+      <button class="btn primary" id="bBuild">Build tree</button>
+    </div>
+    <div class="samples">Try:
+      <button class="btn small" data-mode="text" data-v="ABRACADABRA">ABRACADABRA</button>
+      <button class="btn small" data-mode="text" data-v="MISSISSIPPI RIVER">MISSISSIPPI RIVER</button>
+      <button class="btn small" data-mode="freq" data-v="a:45 b:13 c:12 d:16 e:9 f:5">CLRS a–f</button>
+      <button class="btn small" data-mode="freq" data-v="a:1 b:1 c:2 d:3 e:5 f:8">Fibonacci</button>
+    </div>
+    <p class="err" id="err" hidden></p>
+  </div>
+
+  <div class="stage">
+    <div class="left">
+      <div class="panel">
+        <span class="phase" id="phase">Build</span>
+        <p class="msg" id="msg" aria-live="polite"></p>
+        <div class="player">
+          <button class="btn" id="bBack" aria-label="Previous step">◀ Back</button>
+          <button class="btn primary" id="bPlay">Play</button>
+          <button class="btn" id="bNext" aria-label="Next step">Next ▶</button>
+          <label class="speed">Speed <input type="range" id="speed" min="0" max="100" value="45"></label>
+          <span class="stepcount" id="count"></span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Huffman tree <span class="muted" style="font-weight:400;font-size:1rem">(left edge = 0, right edge = 1)</span></h2>
+        <div class="treebox"><svg id="tree" viewBox="0 0 1000 300" role="img" aria-label="Huffman tree, drawn as a forest while it is being built"><g id="gEdges"></g><g id="gLabels"></g><g id="gNodes"></g></svg></div>
+        <div class="legend">
+          <span><i class="sw leaf"></i>Leaf: symbol and frequency</span>
+          <span><i class="sw int"></i>Merged node: sum of children</span>
+          <span><i class="sw x"></i>Two smallest, being extracted</span>
+          <span><i class="sw z"></i>New node</span>
+          <span><i class="sw path"></i>Path to a code</span>
+          <span><i class="sw cur"></i>Decoder position</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2>Priority queue <span class="muted" style="font-weight:400;font-size:1rem">(min-heap by frequency, smallest first)</span></h2></div>
+        <div class="pq" id="pq"></div>
+        <p class="note">In a real implementation this queue is a <a href="heap_simulator.html" style="color:var(--heap);font-weight:700">min-heap</a>,
+          so each extract and insert costs O(log k). With k symbols that gives O(k log k) in total.</p>
+      </div>
+
+      <div class="panel">
+        <h2>Code table</h2>
+        <div class="tablebox"><table class="codes" id="codes"></table></div>
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="panel">
+        <h2>Algorithm</h2>
+        <ol class="code" id="code">
+          <li>for each symbol c: make a leaf with freq[c]; insert into Q</li>
+          <li>while Q has more than one node:</li>
+          <li>    x ← extract-min(Q)</li>
+          <li>    y ← extract-min(Q)</li>
+          <li>    z ← new node; z.left ← x; z.right ← y</li>
+          <li>    z.freq ← x.freq + y.freq</li>
+          <li>    insert(Q, z)</li>
+          <li>root ← extract-min(Q)</li>
+          <li>code(c) = edge labels on the path root → c</li>
+        </ol>
+        <p class="note">Ties are broken by putting the older node first. A different tie-break can give a different tree,
+          but the total number of bits is always the same minimum.</p>
+      </div>
+      <div class="panel">
+        <h2>Size of the message</h2>
+        <dl class="stats" id="stats"></dl>
+        <div class="saving" id="saving" hidden></div>
+      </div>
+      <div class="panel">
+        <h2>Steps</h2>
+        <ol class="log" id="log"></ol>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:18px" id="encPanel">
+    <h2>Encoded message</h2>
+    <div id="enc"><p class="muted" style="margin:0">The encoded message appears once every symbol has a code.</p></div>
+  </div>
+
+  <div class="panel" style="margin-top:18px">
+    <h2>Decode, bit by bit</h2>
+    <p class="note" style="margin:0 0 12px">Start at the root. Read a bit: 0 goes left, 1 goes right. On reaching a leaf, output its symbol and go back to the root.
+      Because no code is a prefix of another, there is never any doubt where one symbol ends.</p>
+    <div class="dec-row">
+      <input id="dbits" type="text" spellcheck="false" autocomplete="off" aria-label="Bits to decode" placeholder="bits to decode, e.g. 0101">
+      <button class="btn" id="dReset">Reset</button>
+      <button class="btn" id="dStep">Next bit ▶</button>
+      <button class="btn primary" id="dPlay">Play</button>
+    </div>
+    <p class="dstream" id="dstream"></p>
+    <p class="dmsg" id="dmsg"></p>
+    <div class="dout" id="dout"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  const W = 1000, MAX_SYMBOLS = 20, MAX_TEXT = 160;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let mode = 'text';
+  let nodes = [];            // {id, f, s (symbol or null), l, r}
+  let steps = [], si = 0, playing = false, timer = null;
+  let root = null, codes = {}, paths = {}, text = '', symbols = [], total = 0;
+  let geo = { S: 100, R: 40, LV: 106, TOP: 58, G: 35 };
+  const els = new Map();     // id -> svg <g> node; 'e'+id -> edge line; 'l'+id -> edge label
+  let curPos = {}, anim = null;
+  let dec = null;            // decoder state
+
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const show = s => s === ' ' ? '␣' : s === '\n' ? '↵' : s;
+  const lab = id => nodes[id].s !== null ? `“${show(nodes[id].s)}”` : `the subtree {${leafSyms(id).map(show).join('')}}`;
+  function leafSyms(id){ const n = nodes[id]; return n.s !== null ? [n.s] : leafSyms(n.l).concat(leafSyms(n.r)); }
+  function leafCount(id){ const n = nodes[id]; return n.s !== null ? 1 : leafCount(n.l) + leafCount(n.r); }
+  function depth(id){ const n = nodes[id]; return n.s !== null ? 0 : 1 + Math.max(depth(n.l), depth(n.r)); }
+  function subtree(id, out){ out.push(id); const n = nodes[id]; if (n.s === null){ subtree(n.l, out); subtree(n.r, out); } return out; }
+
+  /* ---------------- input ---------------- */
+  function parse(){
+    const raw = $('inp').value;
+    const err = m => { $('err').textContent = m; $('err').hidden = false; return null; };
+    $('err').hidden = true;
+    if (mode === 'text') {
+      if (!raw.length) return err('Type some text to encode.');
+      if (raw.length > MAX_TEXT) return err(`Please keep the text to ${MAX_TEXT} characters or fewer.`);
+      const m = new Map();
+      for (const c of raw) m.set(c, (m.get(c) || 0) + 1);
+      if (m.size > MAX_SYMBOLS) return err(`That text has ${m.size} different symbols. Please use at most ${MAX_SYMBOLS} so the tree stays readable.`);
+      return { text: raw, list: [...m].map(([s, f]) => ({ s, f })) };
+    }
+    const toks = raw.split(/[\s,;]+/).filter(Boolean);
+    if (!toks.length) return err('Enter frequencies like  a:45 b:13 c:12');
+    const list = [], seen = new Set();
+    for (const t of toks) {
+      const m = t.match(/^(.{1,3}):(\d+)$/);
+      if (!m) return err(`“${t}” is not in the form symbol:count, for example a:45`);
+      const f = +m[2];
+      if (f <= 0) return err(`The count for “${m[1]}” must be at least 1.`);
+      if (seen.has(m[1])) return err(`“${m[1]}” appears twice.`);
+      seen.add(m[1]); list.push({ s: m[1], f });
+    }
+    if (list.length > MAX_SYMBOLS) return err(`Please use at most ${MAX_SYMBOLS} symbols.`);
+    return { text: '', list };
+  }
+
+  /* ---------------- build the step list ---------------- */
+  function build(){
+    const p = parse(); if (!p) return;
+    stop(); stopDecode();
+    text = p.text; nodes = []; steps = []; codes = {}; paths = {};
+    p.list.slice().sort((a, b) => a.f - b.f || (a.s < b.s ? -1 : a.s > b.s ? 1 : 0))
+      .forEach(o => nodes.push({ id: nodes.length, f: o.f, s: o.s, l: null, r: null }));
+    symbols = nodes.map(n => n.s);
+    total = nodes.reduce((a, n) => a + n.f, 0);
+    const byPriority = q => q.slice().sort((a, b) => nodes[a].f - nodes[b].f || a - b);
+    let Q = byPriority(nodes.map(n => n.id));
+    const push = o => steps.push(Object.assign({ hl: {}, codes: [], path: [], line: [], phase: 'Build' }, o));
+
+    push({ forest: Q, line: [1],
+      msg: `Count each symbol and make a leaf for it. The queue holds ${Q.length} leaves, smallest frequency first.` });
+
+    while (Q.length > 1) {
+      const x = Q[0], y = Q[1];
+      push({ forest: Q, hl: { [x]: 'x', [y]: 'x' }, line: [3, 4],
+        msg: `Extract the two smallest: ${lab(x)} with ${nodes[x].f} and ${lab(y)} with ${nodes[y].f}.` });
+      const z = { id: nodes.length, f: nodes[x].f + nodes[y].f, s: null, l: x, r: y };
+      nodes.push(z);
+      Q = byPriority(Q.slice(2).concat(z.id));
+      push({ forest: Q, hl: { [z.id]: 'z' }, line: [5, 6, 7],
+        msg: `Merge them: new node ${nodes[x].f} + ${nodes[y].f} = ${z.f}. The smaller one goes left (edge 0), the other right (edge 1). Put it back in the queue.` });
+    }
+    root = Q[0];
+    push({ forest: Q, hl: { [root]: 'z' }, line: [8],
+      msg: nodes.length === 1
+        ? `There is only one symbol, so the tree is a single leaf. We give it the 1-bit code 0.`
+        : `Only one node is left: it is the root of the Huffman tree, and its frequency ${nodes[root].f} is the length of the message.` });
+
+    // codes: left = 0, right = 1
+    const order = [];
+    (function walk(id, code, path){
+      const n = nodes[id]; path = path.concat(id);
+      if (n.s !== null) { codes[n.s] = code || '0'; paths[n.s] = path; order.push(n.s); return; }
+      walk(n.l, code + '0', path); walk(n.r, code + '1', path);
+    })(root, '', []);
+
+    const revealed = [];
+    for (const s of order) {
+      revealed.push(s);
+      const c = codes[s], path = paths[s];
+      const turns = nodes.length === 1 ? 'the root itself is the leaf' :
+        c.split('').map(b => b === '0' ? 'left (0)' : 'right (1)').join(', ');
+      push({ forest: [root], path, codes: revealed.slice(), newCode: s, line: [9], phase: 'Codes',
+        msg: `Path from the root to “${show(s)}”: ${turns}. Code for “${show(s)}” = ${c}.` });
+    }
+    const huff = symbols.reduce((a, s) => a + nodes.find(n => n.s === s).f * codes[s].length, 0);
+    push({ forest: [root], codes: order.slice(), line: [], phase: 'Done', done: true,
+      msg: `Every symbol has a code. The whole message takes ${huff} bits, compared with ${fixedBits()} bits using a fixed-length code.` });
+
+    setGeometry();
+    curPos = {}; for (const [k, g] of els) g.remove(); els.clear();
+    si = 0; render();
+    resetDecode(true);
+  }
+
+  function fixedBits(){ const k = symbols.length; return total * Math.max(1, Math.ceil(Math.log2(k))); }
+
+  /* ---------------- geometry (fixed for the whole run, so nothing jumps) ---------------- */
+  function setGeometry(){
+    const k = symbols.length;
+    const S = Math.min(130, W / (k + 0.35 * (k - 1)));
+    const R = Math.min(44, Math.floor(S * 0.4));
+    geo = { S, R, G: S * 0.35, LV: Math.round(R * 2.3 + 16), TOP: R + 16 };
+    const H = geo.TOP + depth(root) * geo.LV + R + 18;
+    const svg = $('tree');
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.style.setProperty('--ch-font', Math.round(R * 0.62) + 'px');
+    svg.style.setProperty('--fq-font', Math.max(12, Math.round(R * 0.42)) + 'px');
+    svg.style.setProperty('--elab-font', Math.max(13, Math.round(R * 0.44)) + 'px');
+  }
+
+  function layout(forest){
+    const pos = {};
+    const widths = forest.map(id => leafCount(id) * geo.S);
+    const used = widths.reduce((a, b) => a + b, 0) + geo.G * (forest.length - 1);
+    let x0 = (W - used) / 2;
+    forest.forEach((id, t) => {
+      let i = 0;
+      (function place(n, d){
+        const nd = nodes[n];
+        if (nd.s !== null) { pos[n] = { x: x0 + (i + 0.5) * geo.S, y: geo.TOP + d * geo.LV }; i++; }
+        else { place(nd.l, d + 1); place(nd.r, d + 1); pos[n] = { x: (pos[nd.l].x + pos[nd.r].x) / 2, y: geo.TOP + d * geo.LV }; }
+      })(id, 0);
+      x0 += widths[t] + geo.G;
+    });
+    return pos;
+  }
+
+  /* ---------------- drawing ---------------- */
+  function el(key, parent, make){
+    let e = els.get(key);
+    if (!e) { e = make(); parent.appendChild(e); els.set(key, e); e.dataset.fresh = '1'; }
+    return e;
+  }
+
+  function draw(p){
+    for (const id in p) {
+      const g = els.get(+id); if (g) g.setAttribute('transform', `translate(${p[id].x.toFixed(1)},${p[id].y.toFixed(1)})`);
+      const n = nodes[id];
+      if (n.s === null) for (const c of [n.l, n.r]) {
+        if (!p[c]) continue;
+        const ln = els.get('e' + c), lb = els.get('l' + c);
+        if (ln) { ln.setAttribute('x1', p[id].x); ln.setAttribute('y1', p[id].y); ln.setAttribute('x2', p[c].x); ln.setAttribute('y2', p[c].y); }
+        if (lb) lb.setAttribute('transform', `translate(${((p[id].x + p[c].x) / 2).toFixed(1)},${((p[id].y + p[c].y) / 2).toFixed(1)})`);
+      }
+    }
+  }
+
+  function animateTo(target){
+    cancelAnimationFrame(anim);
+    const from = curPos, ids = Object.keys(target), D = reduced ? 0 : 480, t0 = performance.now();
+    const frame = now => {
+      const t = D ? Math.min(1, (now - t0) / D) : 1;
+      const e = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      const p = {};
+      for (const id of ids) { const a = from[id] || target[id], b = target[id]; p[id] = { x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e }; }
+      draw(p);
+      if (t < 1) anim = requestAnimationFrame(frame); else curPos = target;
+    };
+    frame(t0);   // first frame now, so new edges never flash at (0,0)
+  }
+
+  function renderTree(step, extra){
+    const ids = []; step.forest.forEach(r => subtree(r, ids));
+    const visible = new Set(ids.map(String));
+    const pathSet = new Set((extra && extra.path) || step.path);
+    const cur = extra ? extra.cur : null;
+    const R = geo.R, er = Math.max(11, Math.round(R * 0.42));
+
+    for (const id of ids) {
+      const n = nodes[id];
+      const g = el(id, $('gNodes'), () => {
+        const g = document.createElementNS(SVGNS, 'g');
+        g.innerHTML = n.s !== null
+          ? `<circle r="${R}"></circle><text class="ch" y="${-R * 0.2}">${esc(show(n.s))}</text><text class="fq" y="${R * 0.48}">${n.f}</text>`
+          : `<circle r="${R}"></circle><text class="fq">${n.f}</text>`;
+        return g;
+      });
+      let cls = 'hn ' + (n.s !== null ? 'leaf' : 'internal');
+      if (step.hl[id]) cls += ' ' + step.hl[id];
+      if (pathSet.has(id)) cls += ' path';
+      if (cur === id) cls += ' cur';
+      if (g.dataset.fresh) { cls += ' enter'; delete g.dataset.fresh; }
+      g.setAttribute('class', cls);
+      if (n.s === null) [[n.l, '0'], [n.r, '1']].forEach(([c, bit]) => {
+        const onPath = pathSet.has(id) && pathSet.has(c);
+        const ln = el('e' + c, $('gEdges'), () => document.createElementNS(SVGNS, 'line'));
+        ln.setAttribute('class', 'edge' + (onPath ? ' path' : '')); delete ln.dataset.fresh;
+        const lb = el('l' + c, $('gLabels'), () => { const g = document.createElementNS(SVGNS, 'g'); g.innerHTML = `<circle r="${er}"></circle><text>${bit}</text>`; return g; });
+        lb.setAttribute('class', 'elab' + (onPath ? ' path' : '')); delete lb.dataset.fresh;
+      });
+    }
+    // drop anything no longer in the forest (only happens when stepping backwards)
+    for (const [k, e] of els) {
+      const key = String(k), id = key[0] === 'e' || key[0] === 'l' ? key.slice(1) : key;
+      const parentVisible = key[0] === 'e' || key[0] === 'l' ? visible.has(id) && nodes[id] && ids.some(p => nodes[p].l === +id || nodes[p].r === +id) : visible.has(id);
+      if (!parentVisible) { e.remove(); els.delete(k); delete curPos[id]; }
+    }
+    animateTo(layout(step.forest));
+  }
+
+  function renderQueue(step){
+    if (step.phase !== 'Build') {
+      $('pq').innerHTML = `<span class="muted">The queue is empty: the tree is finished.</span>`;
+      return;
+    }
+    $('pq').innerHTML = step.forest.map((id, k) => {
+      const n = nodes[id], h = step.hl[id] || '';
+      const syms = leafSyms(id).map(show).join('');
+      return (k ? '<span class="arrow">·</span>' : '') +
+        `<div class="item ${n.s !== null ? 'leaf' : ''} ${h}"><span class="f">${n.f}</span><span class="s">${esc(syms)}</span></div>`;
+    }).join('');
+  }
+
+  function renderCodes(step){
+    const shown = new Set(step.codes);
+    const rows = symbols.map(s => ({ s, f: nodes.find(n => n.s === s).f }))
+      .sort((a, b) => b.f - a.f || (a.s < b.s ? -1 : 1));
+    let h = `<tr><th>Symbol</th><th class="num">Freq</th><th>Code</th><th class="num">Bits</th><th class="num">Freq × bits</th></tr>`;
+    for (const r of rows) {
+      const c = shown.has(r.s) ? codes[r.s] : null;
+      h += `<tr class="${step.newCode === r.s ? 'new' : ''}"><td class="sym">${esc(show(r.s))}</td><td class="num">${r.f}</td>` +
+        `<td class="code">${c || '<span class="muted">—</span>'}</td><td class="num">${c ? c.length : ''}</td><td class="num">${c ? r.f * c.length : ''}</td></tr>`;
+    }
+    if (shown.size === symbols.length && symbols.length) {
+      const sum = rows.reduce((a, r) => a + r.f * codes[r.s].length, 0);
+      h += `<tr class="total"><td>Total</td><td class="num">${total}</td><td></td><td></td><td class="num">${sum} bits</td></tr>`;
+    }
+    $('codes').innerHTML = h;
+  }
+
+  function renderStats(step){
+    const k = symbols.length, fixedLen = Math.max(1, Math.ceil(Math.log2(k)));
+    const done = step.codes.length === k;
+    const huff = done ? symbols.reduce((a, s) => a + nodes.find(n => n.s === s).f * codes[s].length, 0) : null;
+    $('stats').innerHTML =
+      `<dt>Different symbols (k)</dt><dd>${k}</dd>` +
+      `<dt>Message length (n)</dt><dd>${total}</dd>` +
+      `<dt>8-bit ASCII: 8 × n</dt><dd>${8 * total} bits</dd>` +
+      `<dt>Fixed-length: ⌈log₂ k⌉ = ${fixedLen} bits each</dt><dd>${fixedLen * total} bits</dd>` +
+      `<dt>Huffman</dt><dd class="hl">${done ? huff + ' bits' : '…'}</dd>` +
+      (done ? `<dt>Average bits per symbol</dt><dd>${(huff / total).toFixed(2)}</dd>` : '');
+    const sv = $('saving');
+    if (done) {
+      const pf = Math.round((1 - huff / (fixedLen * total)) * 100), pa = Math.round((1 - huff / (8 * total)) * 100);
+      sv.textContent = pf > 0
+        ? `Huffman saves ${pf}% compared with the fixed-length code, and ${pa}% compared with ASCII.`
+        : `Here Huffman is no shorter than the fixed-length code (all frequencies are similar), but it saves ${pa}% compared with ASCII.`;
+      sv.hidden = false;
+    } else sv.hidden = true;
+  }
+
+  function renderEncoded(step){
+    const box = $('enc');
+    if (!step.done) { box.innerHTML = `<p class="muted" style="margin:0">The encoded message appears once every symbol has a code.</p>`; return; }
+    if (!text) {
+      box.innerHTML = `<p class="muted" style="margin:0">You entered frequencies rather than text, so there is no message to encode. Type text in the box above, or try decoding some bits below.</p>`;
+      return;
+    }
+    const bits = [...text].map(c => codes[c]).join('');
+    box.innerHTML = `<div class="enc">` + [...text].map(c => `<div class="blk"><span class="c">${esc(show(c))}</span><span class="b">${codes[c]}</span></div>`).join('') + `</div>` +
+      `<p class="bits"><b>${bits.length} bits:</b> ${bits}</p>`;
+  }
+
+  function render(){
+    const step = steps[si];
+    renderTree(step, dec && dec.active ? dec : null);
+    renderQueue(step); renderCodes(step); renderStats(step); renderEncoded(step);
+    $('phase').textContent = step.phase === 'Build' ? 'Step 1 · Build the tree' : step.phase === 'Codes' ? 'Step 2 · Read off the codes' : 'Step 3 · Encode';
+    $('msg').textContent = step.msg;
+    [...$('code').children].forEach((li, k) => li.classList.toggle('on', step.line.includes(k + 1)));
+    const log = $('log');
+    log.innerHTML = steps.map((s, k) => `<li class="${k === si ? 'on' : ''}" data-k="${k}">${esc(s.msg)}</li>`).join('');
+    const on = log.querySelector('li.on');
+    if (on) {  // scroll only the list itself, never the page
+      const top = on.offsetTop, bottom = top + on.offsetHeight;
+      if (top < log.scrollTop) log.scrollTop = top;
+      else if (bottom > log.scrollTop + log.clientHeight) log.scrollTop = bottom - log.clientHeight;
+    }
+    $('count').textContent = `Step ${si + 1} of ${steps.length}`;
+    $('bBack').disabled = si <= 0;
+    $('bNext').disabled = si >= steps.length - 1;
+    $('bPlay').textContent = playing ? 'Pause' : si >= steps.length - 1 ? 'Replay' : 'Play';
+  }
+
+  /* ---------------- player ---------------- */
+  const delay = () => 2000 - $('speed').value * 17;
+  function go(k){ resetDecode(false); si = Math.max(0, Math.min(steps.length - 1, k)); render(); }
+  function stop(){ playing = false; clearTimeout(timer); timer = null; }
+  function tick(){
+    if (si >= steps.length - 1) { stop(); render(); return; }
+    go(si + 1); timer = setTimeout(tick, delay());
+  }
+  function play(){
+    resetDecode(false);
+    if (si >= steps.length - 1) si = 0;
+    playing = true; render(); timer = setTimeout(tick, delay());
+  }
+  $('bBack').onclick = () => { stop(); go(si - 1); };
+  $('bNext').onclick = () => { stop(); go(si + 1); };
+  $('bPlay').onclick = () => { if (playing) { stop(); render(); } else play(); };
+  $('log').onclick = e => { const li = e.target.closest('li[data-k]'); if (li) { stop(); go(+li.dataset.k); } };
+  document.addEventListener('keydown', e => {
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
+    if (e.key === 'ArrowRight') { stop(); go(si + 1); e.preventDefault(); }
+    else if (e.key === 'ArrowLeft') { stop(); go(si - 1); e.preventDefault(); }
+  });
+
+  /* ---------------- decoder ---------------- */
+  let dtimer = null;
+  function resetDecode(fill){
+    stopDecode();
+    if (fill) $('dbits').value = text ? [...text].map(c => codes[c]).join('') : symbols.slice(0, 3).map(s => codes[s]).join('');
+    dec = { active: false, pos: 0, cur: root, path: [root], out: '', last: false };
+    renderDecode('Press “Next bit” to start at the root.');
+  }
+  function stopDecode(){ clearTimeout(dtimer); dtimer = null; $('dPlay').textContent = 'Play'; }
+  function cleanBits(){ return $('dbits').value.replace(/[^01]/g, ''); }
+  function decodeStep(){
+    const bits = cleanBits();
+    if (si !== steps.length - 1) { stop(); si = steps.length - 1; }
+    if (!dec.active) { dec.active = true; dec.cur = root; dec.path = [root]; }
+    if (dec.last) { dec.cur = root; dec.path = [root]; dec.last = false; }
+    if (dec.pos >= bits.length) {
+      stopDecode();
+      const msg = dec.cur !== root ? 'The bits ran out in the middle of a code, so the last symbol is incomplete.' : 'All bits are decoded.';
+      renderDecode(msg); render(); return false;
+    }
+    const b = bits[dec.pos++];
+    let msg;
+    if (nodes[root].s !== null) { dec.out += nodes[root].s; dec.last = true; msg = `Bit ${b}: the tree is a single leaf, so output “${show(nodes[root].s)}”.`; }
+    else {
+      dec.cur = b === '0' ? nodes[dec.cur].l : nodes[dec.cur].r;
+      dec.path.push(dec.cur);
+      const n = nodes[dec.cur];
+      if (n.s !== null) { dec.out += n.s; dec.last = true; msg = `Bit ${b}: go ${b === '0' ? 'left' : 'right'} and reach the leaf “${show(n.s)}”. Output it and go back to the root.`; }
+      else msg = `Bit ${b}: go ${b === '0' ? 'left' : 'right'} to the node with frequency ${n.f}. Not a leaf yet, so keep reading.`;
+    }
+    renderDecode(msg); render();
+    return true;
+  }
+  function renderDecode(msg){
+    const bits = cleanBits();
+    $('dstream').innerHTML = bits ? [...bits].map((b, i) => i < dec.pos - 1 ? b : i === dec.pos - 1 ? `<span class="now">${b}</span>` : `<span class="u">${b}</span>`).join('') : '<span class="u">no bits</span>';
+    $('dmsg').textContent = msg;
+    const o = dec.out;
+    $('dout').innerHTML = o ? esc([...o].slice(0, -1).map(show).join('')) + (dec.last ? `<span class="last">${esc(show(o.slice(-1)))}</span>` : esc(show(o.slice(-1)))) : '<span class="muted" style="font-size:1rem">decoded text appears here</span>';
+  }
+  $('dStep').onclick = () => { stopDecode(); decodeStep(); };
+  $('dReset').onclick = () => { resetDecode(false); render(); };
+  $('dbits').oninput = () => { resetDecode(false); render(); };
+  $('dPlay').onclick = () => {
+    if (dtimer) { stopDecode(); return; }
+    if (dec.pos >= cleanBits().length) resetDecode(false);
+    $('dPlay').textContent = 'Pause';
+    const run = () => { if (decodeStep()) dtimer = setTimeout(run, delay()); else stopDecode(); };
+    run();
+  };
+
+  /* ---------------- input wiring ---------------- */
+  function setMode(m, value){
+    mode = m;
+    $('mText').setAttribute('aria-pressed', m === 'text');
+    $('mFreq').setAttribute('aria-pressed', m === 'freq');
+    $('inp').setAttribute('aria-label', m === 'text' ? 'Input text' : 'Symbol frequencies');
+    $('inp').placeholder = m === 'text' ? 'Type a message' : 'a:45 b:13 c:12';
+    if (value !== undefined) $('inp').value = value;
+  }
+  $('mText').onclick = () => { if (mode !== 'text') setMode('text', 'ABRACADABRA'); };
+  $('mFreq').onclick = () => { if (mode !== 'freq') setMode('freq', 'a:45 b:13 c:12 d:16 e:9 f:5'); };
+  $('bBuild').onclick = build;
+  $('inp').addEventListener('keydown', e => { if (e.key === 'Enter') build(); });
+  document.querySelectorAll('.samples button').forEach(b => b.onclick = () => { setMode(b.dataset.mode, b.dataset.v); build(); });
+
+  build();
+})();
+</script>
+</body>
+</html>

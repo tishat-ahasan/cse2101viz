@@ -86,6 +86,7 @@
   .viz.sort  {--c:var(--sort);   --cs:var(--sort-soft);}
   .viz.queue {--c:var(--queue);  --cs:var(--queue-soft);}
   .viz.heap  {--c:var(--heap);   --cs:var(--heap-soft);}
+  .viz.huff  {--c:var(--huff);   --cs:var(--huff-soft);}
   .viz.wide{grid-column:1 / -1;}
 
   .stage{height:170px; background:var(--cs); position:relative; display:flex; align-items:center; justify-content:center; overflow:hidden;
@@ -150,6 +151,22 @@
   .hp .bub{animation:siftUp 4.5s infinite ease-in-out;}
   .hp .bub circle{fill:var(--heap);}
   .hp .bub text{fill:#fff;}
+
+  /* mini visual: huffman tree, path to R lights up */
+  .hf{width:250px; height:144px;}
+  .hf .e{stroke:color-mix(in srgb, var(--huff) 60%, transparent); stroke-width:2.5;}
+  .hf .e.p1{animation:hfPath 4s infinite;} .hf .e.p2{animation:hfPath 4s infinite .6s;}
+  .hf .bit circle{fill:var(--card); stroke:color-mix(in srgb, var(--huff) 45%, transparent); stroke-width:1.5;}
+  .hf .bit text{font-family:var(--mono); font-size:10px; font-weight:700; fill:var(--muted); text-anchor:middle; dominant-baseline:central;}
+  .hf .bit.p1 circle{animation:hfBit 4s infinite;} .hf .bit.p2 circle{animation:hfBit 4s infinite .6s;}
+  .hf .in{fill:var(--card); stroke:var(--ink); stroke-width:2;}
+  .hf .lf{fill:var(--huff-soft); stroke:var(--huff); stroke-width:2;}
+  .hf .lf.r{animation:hfLeaf 4s infinite 1.2s;}
+  .hf > text{font-family:var(--mono); font-size:12px; font-weight:700; fill:var(--ink); text-anchor:middle; dominant-baseline:central;}
+  .hf-code{position:absolute; left:14px; bottom:10px; font-family:var(--mono); font-size:13px; color:var(--huff); background:var(--card); padding:2px 9px; border-radius:8px;}
+  @keyframes hfPath{0%,10%{stroke:color-mix(in srgb, var(--huff) 60%, transparent); stroke-width:2.5} 20%,75%{stroke:var(--huff); stroke-width:4.5} 90%,100%{stroke:color-mix(in srgb, var(--huff) 60%, transparent); stroke-width:2.5}}
+  @keyframes hfBit{0%,10%{fill:var(--card)} 20%,75%{fill:var(--huff-soft); stroke:var(--huff)} 90%,100%{fill:var(--card)}}
+  @keyframes hfLeaf{0%,5%{stroke-width:2} 15%,60%{stroke-width:4.5; fill:var(--huff)} 75%,100%{stroke-width:2}}
 
   /* Suggested path */
   .path{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:26px; padding:16px 18px; background:var(--card);
@@ -377,7 +394,7 @@
       </a>
 
       <!-- Heap -->
-      <a class="viz heap wide" href="heap_simulator.html">
+      <a class="viz heap" href="heap_simulator.html">
         <div class="stage" aria-hidden="true">
           <span class="num">05</span><span class="kind">Tree structure</span>
           <svg class="hp" viewBox="0 0 260 150">
@@ -406,6 +423,36 @@
         </div>
       </a>
 
+      <!-- Huffman -->
+      <a class="viz huff" href="huffman_coding.html">
+        <div class="stage" aria-hidden="true">
+          <span class="num">06</span><span class="kind">Greedy algorithm</span>
+          <svg class="hf" viewBox="0 0 260 150">
+            <!-- A:5  B:2  R:2  ->  A=0, B=10, R=11 -->
+            <line class="e" x1="130" y1="22" x2="70"  y2="72"/>
+            <line class="e p1" x1="130" y1="22" x2="190" y2="72"/>
+            <line class="e" x1="190" y1="72" x2="150" y2="122"/>
+            <line class="e p2" x1="190" y1="72" x2="230" y2="122"/>
+            <g class="bit"><circle cx="100" cy="47" r="8"/><text x="100" y="47">0</text></g>
+            <g class="bit p1"><circle cx="160" cy="47" r="8"/><text x="160" y="47">1</text></g>
+            <g class="bit"><circle cx="170" cy="97" r="8"/><text x="170" y="97">0</text></g>
+            <g class="bit p2"><circle cx="210" cy="97" r="8"/><text x="210" y="97">1</text></g>
+            <circle class="in" cx="130" cy="22" r="15"/><text x="130" y="22">9</text>
+            <circle class="lf" cx="70"  cy="72" r="15"/><text x="70"  y="72">A</text>
+            <circle class="in" cx="190" cy="72" r="15"/><text x="190" y="72">4</text>
+            <circle class="lf" cx="150" cy="122" r="15"/><text x="150" y="122">B</text>
+            <circle class="lf r" cx="230" cy="122" r="15"/><text x="230" y="122">R</text>
+          </svg>
+          <div class="hf-code">R = <b>11</b></div>
+        </div>
+        <div class="body">
+          <h3>Huffman Coding</h3>
+          <p>Merge the two least frequent symbols again and again to build an optimal prefix-free code. Watch the priority queue and tree grow, read the codes off the tree, then encode and decode a message bit by bit.</p>
+          <div class="chips"><span class="chip">greedy</span><span class="chip">priority queue</span><span class="chip">encode / decode</span></div>
+          <span class="go">Open simulation <span class="arr">&rarr;</span></span>
+        </div>
+      </a>
+
     </div>
 
     <div class="path">
@@ -414,7 +461,8 @@
       <a href="binary_search_lower-upper-bounds.html" style="color:var(--bounds);background:var(--bounds-soft)">Bounds</a><span class="sep">→</span>
       <a href="sorting.html" style="color:var(--sort);background:var(--sort-soft)">Sorting</a><span class="sep">→</span>
       <a href="circular_queue.html" style="color:var(--queue);background:var(--queue-soft)">Circular Queue</a><span class="sep">→</span>
-      <a href="heap_simulator.html" style="color:var(--heap);background:var(--heap-soft)">Heap</a>
+      <a href="heap_simulator.html" style="color:var(--heap);background:var(--heap-soft)">Heap</a><span class="sep">→</span>
+      <a href="huffman_coding.html" style="color:var(--huff);background:var(--huff-soft)">Huffman</a>
     </div>
   </section>
 
